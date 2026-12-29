@@ -78,7 +78,7 @@ class Limits(Frozen):
 
     max_stage_attempts: int = Field(default=3, ge=1)
     max_model_calls: int = Field(default=12, ge=1)
-    lease_seconds: float = Field(default=60, gt=0)
+    lease_seconds: float = Field(default=15, gt=0)  # Renewed while the worker is alive.
     run_deadline_seconds: float = Field(default=300, gt=0)
     redispatch_after_seconds: float = Field(default=30, gt=0)
     backoff_base_seconds: float = Field(default=1, ge=0)

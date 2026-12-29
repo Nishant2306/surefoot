@@ -127,6 +127,13 @@ def claim(run: Run, stage_id: StageId, *, generation: int, token: str, now: date
     return _drop_intent(run, stage_id, generation).model_copy(update={"status": RunStatus.RUNNING})
 
 
+def renew(run: Run, stage_id: StageId, *, token: str, now: datetime) -> Run:
+    """Extend a lease. A worker does this for as long as it is alive and still wanted."""
+    stage = _require_attempt(run, stage_id, token, now)
+    lease = Lease(token=token, expires_at=now + timedelta(seconds=run.limits.lease_seconds))
+    return _with_stage(run, stage.model_copy(update={"lease": lease}))
+
+
 def reserve_model_call(run: Run, stage_id: StageId, *, token: str, now: datetime) -> Run:
     """Count a model call before making it, so a crash can never hide one."""
     _require_attempt(run, stage_id, token, now)

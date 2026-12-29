@@ -73,8 +73,22 @@ class StageTask(Frozen):
         return f"{self.run_id}-{self.stage.value}-{self.generation}"
 
 
+class RecoverTask(Frozen):
+    """A check on a run just after a lease is due to end, so a lost worker is noticed soon."""
+
+    run_id: str
+    due: datetime
+
+    @property
+    def name(self) -> str:
+        return f"{self.run_id}-recover-{int(self.due.timestamp() * 1000)}"
+
+
+Task = StageTask | RecoverTask
+
+
 class TaskQueue(Protocol):
-    async def enqueue(self, task: StageTask, *, not_before: datetime) -> None:
+    async def enqueue(self, task: Task, *, not_before: datetime) -> None:
         """Accept a task. A repeated task name is success, not an error."""
         ...
 

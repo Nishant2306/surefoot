@@ -7,10 +7,11 @@ import hashlib
 import logging
 import random
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
+from datetime import timedelta
 from functools import partial
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
@@ -24,8 +25,10 @@ from .ports import (
     ModelError,
     ModelRequest,
     NotFound,
+    RecoverTask,
     StageTask,
     StateStore,
+    Task,
     TaskQueue,
 )
 from .snapshot import Snapshot, load_snapshot
@@ -38,8 +41,12 @@ from .workflow.stages import InvalidOutput, StageContext, run_stage
 log = logging.getLogger("surefoot")
 
 T = TypeVar("T", bound=BaseModel)
+R = TypeVar("R")
 
 MAX_ISSUE_CHARS = 20_000
+
+# Check a lease a moment after it ends, so small clock differences do not matter.
+RECOVERY_GRACE = timedelta(seconds=1)
 
 
 class NoFaults:
@@ -65,10 +72,6 @@ class Engine:
     load_snapshot: Callable[[str], Snapshot] = load_snapshot
     new_id: Callable[[], str] = _new_id
     jitter: Callable[[], float] = random.random
-
-    def __post_init__(self) -> None:
-        if self.model_timeout_seconds >= self.limits.lease_seconds:
-            raise ValueError("a model call must time out before the lease on its stage expires")
 
     # --- caller-facing operations ---
 
@@ -102,8 +105,8 @@ class Engine:
             request_hash=hashlib.sha256(f"{snapshot.id}\0{workflow}\0{text}".encode()).hexdigest(),
             max_active=self.max_active_runs,
         )
-        if created:
-            await self._dispatch(run)
+        # Also for a repeat: if the first request died before dispatching, this finishes the job.
+        await self._dispatch(run)
         return run, created
 
     async def get_run(self, *, owner: str, run_id: str) -> Run:
@@ -136,11 +139,18 @@ class Engine:
 
     # --- worker operations ---
 
-    async def handle(self, task: StageTask) -> str:
-        """Execute one delivered task. Returns what happened, for logs and tests.
+    async def handle(self, task: Task) -> str:
+        """Act on one delivered task. Returns what happened, for logs and tests.
 
         Duplicate and late deliveries are normal and return without doing any work.
         """
+        if isinstance(task, RecoverTask):
+            run = await self.recover_run(task.run_id)
+            await self._watch(run)
+            return "recovered"
+        return await self._run_stage(task)
+
+    async def _run_stage(self, task: StageTask) -> str:
         token = self.new_id()
         try:
             run = await self.store.mutate(
@@ -154,6 +164,7 @@ class Engine:
                 await self.recover_run(task.run_id)
             return rejected.reason.value
 
+        await self._watch(run)
         attempt = len(run.stages[task.stage].attempts)
         self.faults.check(FaultPoint.AFTER_CLAIM, task.stage, attempt)
         usage = Usage()
@@ -187,7 +198,7 @@ class Engine:
 
         fail = partial(self._fail, task, token)
         try:
-            result = await run_stage(
+            work = run_stage(
                 StageContext(
                     stage=task.stage,
                     workflow=run.workflow,
@@ -197,6 +208,7 @@ class Engine:
                     load=load,
                 )
             )
+            result = await self._while_renewing(task, token, run.limits.lease_seconds, work)
             ref = await self.artifacts.put(
                 f"runs/{task.run_id}/{task.stage}/{token}.json",
                 result.output.model_dump_json().encode(),
@@ -246,6 +258,55 @@ class Engine:
         return run
 
     # --- internals ---
+
+    async def _while_renewing(
+        self, task: StageTask, token: str, lease_seconds: float, work: Coroutine[Any, Any, R]
+    ) -> R:
+        """Do the work while renewing the lease. Stop early if the lease is lost.
+
+        The lease is lost when the run is cancelled, times out, or gives the stage to
+        another worker. Stopping then avoids paying for an answer nobody can use.
+        """
+
+        async def heartbeat() -> None:
+            while True:
+                await asyncio.sleep(lease_seconds / 3)
+                try:
+                    await self.store.mutate(
+                        task.run_id,
+                        lambda r: transitions.renew(
+                            r, task.stage, token=token, now=self.clock.now()
+                        ),
+                    )
+                except TransitionRejected:
+                    raise
+                except Exception as error:
+                    # The lease still has time left, so try again on the next beat.
+                    log.warning("renewal failed: %s %s", task.name, type(error).__name__)
+
+        working, beating = asyncio.create_task(work), asyncio.create_task(heartbeat())
+        try:
+            await asyncio.wait({working, beating}, return_when=asyncio.FIRST_COMPLETED)
+            if working.done():
+                return working.result()
+            beating.result()  # Raises the rejection that ended the heartbeat.
+            raise AssertionError("the heartbeat only ends by raising")
+        finally:
+            working.cancel()
+            beating.cancel()
+            await asyncio.gather(working, beating, return_exceptions=True)
+
+    async def _watch(self, run: Run) -> None:
+        """Schedule a check for when the next lease ends. The sweep covers any failure here."""
+        expiries = [s.lease.expires_at for s in run.stages.values() if s.lease is not None]
+        if not expiries:
+            return
+        due = min(expiries) + RECOVERY_GRACE
+        task = RecoverTask(run_id=run.id, due=due)
+        try:
+            await self.queue.enqueue(task, not_before=due)
+        except Exception as error:
+            log.warning("watch failed: %s %s", task.name, type(error).__name__)
 
     async def _fail(
         self,

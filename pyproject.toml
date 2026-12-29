@@ -13,6 +13,13 @@ license-files = ["LICENSE"]
 dependencies = ["httpx>=0.27", "pydantic>=2.10"]
 
 [project.optional-dependencies]
+cloud = [
+    "fastapi>=0.115",
+    "google-auth>=2.35",
+    "google-cloud-firestore>=2.19",
+    "requests>=2.32",
+    "uvicorn>=0.32",
+]
 dev = [
     "hypothesis>=6.100",
     "mypy>=1.13",
@@ -29,6 +36,7 @@ surefoot = "surefoot.cli:main"
 packages = ["src/surefoot"]
 
 [tool.pytest.ini_options]
+markers = ["emulator: needs the Firestore emulator (set FIRESTORE_EMULATOR_HOST)"]
 testpaths = ["tests"]
 pythonpath = ["tests"]
 asyncio_mode = "auto"
@@ -54,3 +62,8 @@ files = ["src", "tests"]
 mypy_path = "tests"
 exclude = ["src/surefoot/fixtures"]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["google.*", "requests.*"]
+ignore_missing_imports = true
+follow_imports = "skip"

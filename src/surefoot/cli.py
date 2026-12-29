@@ -1,34 +1,25 @@
-"""`surefoot demo`: watch a run finish, with an optional worker crash on the way."""
+"""The `surefoot` command: a demo run, a local API server and access tokens."""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import io
 import logging
-import os
+import secrets
 import sys
-from pathlib import Path
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 import httpx
 
-from .adapters import gemini, ollama
-from .adapters.fake_model import FakeModel, invoice_export_script
 from .adapters.memory import MemoryArtifacts, MemoryQueue, MemoryStore, SystemClock
-from .engine import Engine, NoFaults
+from .config import FIXTURE, ConfigError, make_model, parse_tokens
+from .engine import Engine
 from .local import KillOnce, LocalRunner
 from .ports import ModelClient
-from .snapshot import load_snapshot
 from .state import Limits, Run, RunStatus, StageId, WorkflowId
-
-FIXTURE = "invoice-export"
-
-# Per provider: limits for the run, and how long to wait for one model call.
-SETTINGS = {
-    "fake": (Limits(lease_seconds=2, run_deadline_seconds=30, redispatch_after_seconds=2), 1.5),
-    "gemini": (Limits(lease_seconds=45, max_stage_attempts=5, backoff_base_seconds=2), 40),
-    "ollama": (Limits(lease_seconds=330, run_deadline_seconds=2400), 300),
-}
 
 
 def timeline(run: Run) -> str:
@@ -51,48 +42,55 @@ def timeline(run: Run) -> str:
     return "\n".join(rows)
 
 
-def setting(name: str, env_file: Path = Path(".env")) -> str:
-    """Read a setting from the environment, or from a local .env file."""
-    if value := os.environ.get(name):
-        return value
-    if env_file.is_file():
-        for line in env_file.read_text("utf-8-sig").splitlines():
-            key, found, value = line.partition("=")
-            if found and key.strip() == name:
-                return value.strip().strip("\"'")
-    return ""
+def local_engine(
+    model: ModelClient, limits: Limits, model_timeout: float, queue: MemoryQueue
+) -> Engine:
+    return Engine(
+        store=MemoryStore(),
+        queue=queue,
+        artifacts=MemoryArtifacts(),
+        model=model,
+        clock=SystemClock(),
+        limits=limits,
+        model_timeout_seconds=model_timeout,
+    )
 
 
-def make_model(spec: str, client: httpx.AsyncClient) -> ModelClient:
-    """Build a model from `provider` or `provider:model`."""
-    provider, _, model = spec.partition(":")
-    if provider == "fake" and not model:
-        return FakeModel(invoice_export_script(load_snapshot(FIXTURE)), latency=0.4)
-    if provider == "gemini":
-        key = setting("GEMINI_API_KEY")
-        if not key:
-            raise SystemExit("Set GEMINI_API_KEY in the environment or in .env")
-        return gemini.GeminiModel(client, key, model or gemini.DEFAULT_MODEL)
-    if provider == "ollama":
-        return ollama.OllamaModel(client, model or ollama.DEFAULT_MODEL)
-    raise SystemExit(f"Unknown model {spec!r}. Use fake, gemini or ollama[:model]")
+def serve(model: str, port: int) -> int:
+    """Run the API and a worker in one process, keeping everything in memory."""
+    import uvicorn
+
+    from .web import create_api
+
+    @asynccontextmanager
+    async def engine() -> AsyncIterator[Engine]:
+        async with httpx.AsyncClient(timeout=None) as client:
+            queue = MemoryQueue()
+            ready = local_engine(*make_model(model, client), queue)
+            worker = asyncio.create_task(LocalRunner(ready, queue, tick=0.1).serve())
+            try:
+                yield ready
+            finally:
+                worker.cancel()
+
+    token, entry = new_token("local")
+    print(f"API docs: http://127.0.0.1:{port}/docs\nAccess token for this session: {token}")
+    uvicorn.run(create_api(engine, parse_tokens(entry)), port=port, log_level="warning")
+    return 0
+
+
+def new_token(owner: str) -> tuple[str, str]:
+    """An access token, and the entry that lets the API recognise it."""
+    token = secrets.token_urlsafe(32)
+    return token, f"{owner}:{hashlib.sha256(token.encode()).hexdigest()}"
 
 
 async def demo(kill: StageId | None, model: str, workflow: WorkflowId) -> int:
     async with httpx.AsyncClient(timeout=None) as client:  # The engine enforces the timeout.
-        chosen = make_model(model, client)
-        limits, model_timeout = SETTINGS[model.partition(":")[0]]
         queue = MemoryQueue()
-        engine = Engine(
-            store=MemoryStore(),
-            queue=queue,
-            artifacts=MemoryArtifacts(),
-            model=chosen,
-            clock=SystemClock(),
-            limits=limits,
-            model_timeout_seconds=model_timeout,
-            faults=KillOnce(kill) if kill else NoFaults(),
-        )
+        engine = local_engine(*make_model(model, client), queue)
+        if kill:
+            engine.faults = KillOnce(kill)
         run, _ = await engine.submit(
             owner="demo", snapshot_id=FIXTURE, idempotency_key="demo", workflow=workflow
         )
@@ -125,11 +123,26 @@ def main() -> int:
         metavar="STAGE",
         help=f"lose the worker once during this stage ({', '.join(StageId)})",
     )
+    serve_parser = commands.add_parser("serve", help="run the API locally, in memory")
+    serve_parser.add_argument("--model", default="fake", help="as for demo")
+    serve_parser.add_argument("--port", type=int, default=8000)
+    token_parser = commands.add_parser("token", help="create an API access token")
+    token_parser.add_argument("owner", help="who the token belongs to")
+
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")  # Model text may not fit a Windows code page.
-    return asyncio.run(demo(args.kill, args.model, args.workflow))
+    try:
+        if args.command == "token":
+            token, entry = new_token(args.owner)
+            print(f"Token (keep this secret): {token}\nSUREFOOT_API_TOKENS entry: {entry}")
+            return 0
+        if args.command == "serve":
+            return serve(args.model, args.port)
+        return asyncio.run(demo(args.kill, args.model, args.workflow))
+    except ConfigError as error:
+        parser.error(str(error))
 
 
 if __name__ == "__main__":

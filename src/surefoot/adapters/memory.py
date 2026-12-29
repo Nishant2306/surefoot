@@ -11,7 +11,7 @@ import hashlib
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
-from ..ports import IdempotencyConflict, NotFound, StageTask, TooManyActiveRuns
+from ..ports import IdempotencyConflict, NotFound, Task, TooManyActiveRuns
 from ..state import ArtifactRef, Run
 
 
@@ -97,17 +97,17 @@ class MemoryQueue:
     """Named, delayed tasks. `duplicate` delivers every task twice."""
 
     def __init__(self, *, duplicate: bool = False) -> None:
-        self._waiting: list[tuple[datetime, StageTask]] = []
+        self._waiting: list[tuple[datetime, Task]] = []
         self._names: set[str] = set()
         self._copies = 2 if duplicate else 1
 
-    async def enqueue(self, task: StageTask, *, not_before: datetime) -> None:
+    async def enqueue(self, task: Task, *, not_before: datetime) -> None:
         if task.name in self._names:
             return
         self._names.add(task.name)
         self._waiting.extend([(not_before, task)] * self._copies)
 
-    def take_due(self, now: datetime) -> list[StageTask]:
+    def take_due(self, now: datetime) -> list[Task]:
         due = [task for at, task in self._waiting if at <= now]
         self._waiting = [(at, task) for at, task in self._waiting if at > now]
         return due
