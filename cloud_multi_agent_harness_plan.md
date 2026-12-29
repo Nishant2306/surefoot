@@ -18,11 +18,17 @@
 - Cloud Tasks can hold a used task name for up to 24 hours, so a retry always needs a new dispatch generation and an "already exists" reply counts as success. [Task creation](https://docs.cloud.google.com/tasks/docs/reference/rest/v2/projects.locations.queues.tasks/create)
 - Published 2026 research finds that single agents often match multi-agent systems at equal thinking-token budgets. The benchmark must hold budgets equal and report the result either way. [arXiv 2604.02460](https://arxiv.org/abs/2604.02460)
 
+**Learned from the first real runs (step 2).**
+
+- Gemini's free tier often returned 503 errors, sometimes twice in a row. Gemini runs now allow five attempts per stage. Consider a second provider as a fallback before the public demo.
+- A lease must outlast the longest model call, so a killed worker took 45 seconds to be noticed. Workers should renew a short lease while they work.
+- Each run took four to nine model calls, counting retries and the lost call. The sample issue used about 5,300 input and 2,200 output tokens with the team, and 3,200 and 1,100 with one agent. These are single runs, not a benchmark.
+
 **Build steps.**
 
 1. Crash-tolerant engine, sample workflow and tests, all local. *Done.*
-2. Ollama and hosted model adapters, plus the single-agent baseline.
-3. HTTP API, and Firestore, Cloud Tasks and Cloud Storage adapters tested against the same rules as the in-memory ones.
+2. Ollama and Gemini adapters, plus the single-agent baseline. *Done.*
+3. HTTP API, and Firestore, Cloud Tasks and Cloud Storage adapters tested against the same rules as the in-memory ones. Add lease renewal, so a lost worker is noticed in seconds.
 4. Deployment to Google Cloud with Terraform.
 5. Public demo page with the kill-a-worker button.
 6. Evaluation on about 25 issues, results write-up and demo recording.

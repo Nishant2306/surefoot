@@ -22,6 +22,7 @@ from surefoot.state import (
     RunStatus,
     StageId,
     StageStatus,
+    WorkflowId,
 )
 from surefoot.transitions import REVIEWS, TransitionRejected
 
@@ -181,9 +182,10 @@ class KillPlan:
         max_size=12,
     ),
     duplicate=st.booleans(),
+    workflow=st.sampled_from(WorkflowId),
 )
 def test_any_survivable_set_of_crashes_still_publishes_once(
-    kills: set[tuple[StageId, int, FaultPoint]], duplicate: bool
+    kills: set[tuple[StageId, int, FaultPoint]], duplicate: bool, workflow: WorkflowId
 ) -> None:
     async def scenario() -> None:
         harness = Harness(
@@ -191,6 +193,7 @@ def test_any_survivable_set_of_crashes_still_publishes_once(
             faults=KillPlan(kills),
             limits=Limits(max_model_calls=50, run_deadline_seconds=5000),
             duplicate=duplicate,
+            workflow=workflow,
         )
         run = await harness.run()
         assert run.status is RunStatus.SUCCEEDED

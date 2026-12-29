@@ -11,7 +11,7 @@ from surefoot.engine import Engine, NoFaults
 from surefoot.local import LocalRunner
 from surefoot.ports import FaultInjector
 from surefoot.snapshot import Snapshot, load_snapshot
-from surefoot.state import Limits, Run, StageId
+from surefoot.state import Limits, Run, StageId, WorkflowId
 
 OWNER = "alice"
 FIXTURE = "invoice-export"
@@ -25,6 +25,7 @@ class Harness:
     faults: FaultInjector = field(default_factory=NoFaults)
     limits: Limits = field(default_factory=Limits)
     duplicate: bool = False
+    workflow: WorkflowId = WorkflowId.TEAM
 
     def __post_init__(self) -> None:
         self.clock = ManualClock()
@@ -45,7 +46,9 @@ class Harness:
         self.runner = LocalRunner(self.engine, self.queue)
 
     async def submit(self, key: str = "k1", owner: str = OWNER) -> Run:
-        run, _ = await self.engine.submit(owner=owner, snapshot_id=FIXTURE, idempotency_key=key)
+        run, _ = await self.engine.submit(
+            owner=owner, snapshot_id=FIXTURE, idempotency_key=key, workflow=self.workflow
+        )
         return run
 
     async def run(self) -> Run:

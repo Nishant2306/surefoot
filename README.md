@@ -10,12 +10,12 @@ The sample workflow turns a software issue into an engineering brief. A planner 
 two specialists that work in parallel, a writer merges their findings, and a reviewer
 checks them. Every factual claim cites real lines in the repository snapshot.
 
-> **Status:** the engine runs locally with a scripted model. Real models, the cloud
+> **Status:** the engine runs locally with scripted, Gemini and Ollama models. The cloud
 > deployment and a public demo are next. See the [plan](cloud_multi_agent_harness_plan.md).
 
 ## Try it
 
-Needs Python 3.11 or later. It uses a scripted model, so there is no API key and no cost.
+Needs Python 3.11 or later. The default model is scripted, so there is no API key and no cost.
 
 ```
 pip install -e ".[dev]"
@@ -36,6 +36,28 @@ draft         1      2.90s   3.30s  succeeded
 review        1      3.41s   3.82s  succeeded
 ```
 
+### With a real model
+
+```
+surefoot demo --model gemini
+surefoot demo --model ollama:gemma3:4b
+```
+
+Gemini needs a key from [Google AI Studio](https://aistudio.google.com). Copy
+`.env.example` to `.env` and paste it there. The free tier works, but Google may use
+free-tier prompts to improve its products. Ollama runs on your own machine: start it and
+pull the model first.
+
+### With a single agent
+
+```
+surefoot demo --workflow solo
+```
+
+`team` (the default) uses a planner and two parallel specialists. In `solo`, one agent
+reads every source and writes the brief alone. Both face the same review and run on the
+same engine, so comparing them shows what delegation adds.
+
 ## How it stays upright
 
 | Problem | What Surefoot does |
@@ -43,6 +65,7 @@ review        1      3.41s   3.82s  succeeded
 | A worker dies | Each claim is a lease that expires. Recovery gives the stage to a new worker. |
 | A dead worker comes back late | A result needs the current lease token, so the late one is rejected. |
 | A task is delivered twice | Only one delivery can claim a stage. The other exits without doing work. |
+| The provider is overloaded | Retries back off, and wait longer if the provider asks. Bad keys and used-up daily quotas fail at once. |
 | The queue is down | The task to send is saved with the state change and sent again later. |
 | A model call is lost in a crash | Calls are counted before they are made, so the budget still holds. |
 | Text in a source file gives orders | Source text is marked untrusted, and code checks every citation. |

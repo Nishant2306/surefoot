@@ -20,7 +20,15 @@ from surefoot.ports import (
     StageTask,
     TooManyActiveRuns,
 )
-from surefoot.state import AttemptOutcome, ErrorCode, Limits, RunStatus, StageId, StageStatus
+from surefoot.state import (
+    AttemptOutcome,
+    ErrorCode,
+    Limits,
+    RunStatus,
+    StageId,
+    StageStatus,
+    WorkflowId,
+)
 from surefoot.workflow.schemas import Assignment, Plan, Verdict
 
 HAPPY_PATH = (
@@ -301,3 +309,50 @@ async def test_issue_size_is_checked(make: MakeHarness, issue: str) -> None:
         await make().engine.submit(
             owner=OWNER, snapshot_id="invoice-export", idempotency_key="k", issue=issue
         )
+
+
+async def test_solo_agent_reads_every_source_and_faces_the_same_review(make: MakeHarness) -> None:
+    team, solo = make(), make(workflow=WorkflowId.SOLO)
+    await team.run()
+    run = await solo.run()
+    assert run.status is RunStatus.SUCCEEDED
+    assert [r.stage for r in solo.model.requests] == [StageId.DRAFT, StageId.REVIEW]
+    assert all(f'id="S{n}"' in solo.model.requests[0].prompt for n in range(1, 6))
+    assert solo.model.requests[-1] == team.model.requests[-1]
+
+
+@pytest.mark.parametrize("point", list(FaultPoint))
+async def test_solo_workflow_recovers_and_can_revise(make: MakeHarness, point: FaultPoint) -> None:
+    rejected = Verdict(approved=False, issues=("Too vague.",))
+    harness = make(
+        {StageId.REVIEW: [rejected]},
+        workflow=WorkflowId.SOLO,
+        faults=KillOnce(StageId.REVISE, point),
+    )
+    run = await harness.run()
+    assert harness.runner.killed == 1
+    assert run.status is RunStatus.SUCCEEDED
+    assert run.published == run.stages[StageId.REVISE].output
+
+
+async def test_changing_the_workflow_is_a_different_request(make: MakeHarness) -> None:
+    harness = make()
+    await harness.submit("key")
+    harness.workflow = WorkflowId.SOLO
+    with pytest.raises(IdempotencyConflict):
+        await harness.submit("key")
+
+
+async def test_a_wait_the_provider_asked_for_is_respected(make: MakeHarness) -> None:
+    harness = make()
+    good = harness.script[StageId.PLAN][0]
+    harness = make({StageId.PLAN: [ModelError("429", retryable=True, retry_after=25), good]})
+    run = await harness.run()
+    first, second = run.stages[StageId.PLAN].attempts
+    assert first.ended_at is not None
+    assert (second.started_at - first.ended_at).total_seconds() >= 25
+
+
+def test_model_timeout_must_be_shorter_than_the_lease(make: MakeHarness) -> None:
+    with pytest.raises(ValueError, match="lease"):
+        make(limits=Limits(lease_seconds=30))
