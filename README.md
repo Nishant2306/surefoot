@@ -62,3 +62,7 @@ mypy
 The tests kill a worker at every stage and at four different moments. They also use
 [Hypothesis](https://hypothesis.readthedocs.io) to search random orderings of crashes,
 duplicates, delays and cancellations for one that breaks a guarantee.
+
+## License
+
+[MIT](LICENSE)

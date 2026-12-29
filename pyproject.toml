@@ -8,6 +8,8 @@ version = "0.1.0"
 description = "A crash-tolerant harness for running multi-agent workflows in the cloud."
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = ["pydantic>=2.10"]
 
 [project.optional-dependencies]
