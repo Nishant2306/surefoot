@@ -1,0 +1,303 @@
+"""The whole harness in memory: crashes, duplicates, provider errors and access."""
+
+from __future__ import annotations
+
+import asyncio
+from datetime import datetime
+
+import pytest
+from conftest import OWNER, MakeHarness
+
+from surefoot.adapters.memory import MemoryQueue
+from surefoot.local import KillOnce
+from surefoot.ports import (
+    FaultPoint,
+    IdempotencyConflict,
+    ModelError,
+    ModelRequest,
+    ModelResponse,
+    NotFound,
+    StageTask,
+    TooManyActiveRuns,
+)
+from surefoot.state import AttemptOutcome, ErrorCode, Limits, RunStatus, StageId, StageStatus
+from surefoot.workflow.schemas import Assignment, Plan, Verdict
+
+HAPPY_PATH = (
+    StageId.PLAN,
+    StageId.REQUIREMENTS,
+    StageId.REPOSITORY,
+    StageId.DRAFT,
+    StageId.REVIEW,
+)
+
+
+async def test_happy_path_publishes_a_cited_brief(make: MakeHarness) -> None:
+    harness = make()
+    run = await harness.run()
+    assert run.status is RunStatus.SUCCEEDED
+    assert [r.stage for r in harness.model.requests].count(StageId.PLAN) == 1
+    assert run.model_calls == run.usage.reported_calls == 5
+    brief = await harness.engine.get_brief(owner=OWNER, run_id=run.id)
+    assert "`src/invoices/routes.py:11`" in brief
+    assert "Draft" not in brief
+
+
+async def test_specialists_run_at_the_same_time(make: MakeHarness) -> None:
+    harness = make()
+    both_started = asyncio.Barrier(2)
+    generate = harness.model.generate
+
+    async def generate_together(request: ModelRequest) -> ModelResponse:
+        if request.stage in (StageId.REQUIREMENTS, StageId.REPOSITORY):
+            await both_started.wait()  # Passes only if both are in flight together.
+        return await generate(request)
+
+    harness.model.generate = generate_together  # type: ignore[method-assign]
+    run = await asyncio.wait_for(harness.run(), timeout=5)
+    assert run.status is RunStatus.SUCCEEDED
+
+
+@pytest.mark.parametrize("point", list(FaultPoint))
+@pytest.mark.parametrize("stage", HAPPY_PATH)
+async def test_losing_a_worker_anywhere_is_recovered(
+    make: MakeHarness, stage: StageId, point: FaultPoint
+) -> None:
+    harness = make(faults=KillOnce(stage, point))
+    run = await harness.run()
+    assert harness.runner.killed == 1
+    assert run.status is RunStatus.SUCCEEDED
+    # Work that was committed before the crash is reused. Everything else runs once more.
+    retried = set() if point is FaultPoint.AFTER_COMMIT else {stage}
+    assert {s.id for s in run.stages.values() if len(s.attempts) > 1} == retried
+
+
+async def test_repeated_loss_of_one_stage_fails_the_run(make: MakeHarness) -> None:
+    class AlwaysKill(KillOnce):
+        def check(self, point: FaultPoint, stage: StageId, attempt: int) -> None:
+            self.fired = False
+            super().check(point, stage, attempt)
+
+    run = await make(faults=AlwaysKill(StageId.REPOSITORY)).run()
+    assert (run.status, run.error) == (RunStatus.FAILED, ErrorCode.WORKER_LOST)
+    assert run.published is None
+
+
+async def test_duplicate_delivery_does_the_work_once(make: MakeHarness) -> None:
+    harness = make(duplicate=True)
+    run = await harness.run()
+    assert run.status is RunStatus.SUCCEEDED
+    assert len(harness.model.requests) == 5
+    assert len(harness.artifacts.objects) == 5
+
+
+async def test_rate_limit_is_retried_and_only_for_that_stage(make: MakeHarness) -> None:
+    harness = make()
+    good = harness.script[StageId.REPOSITORY][0]
+    harness = make({StageId.REPOSITORY: [ModelError("429", retryable=True), good]})
+    run = await harness.run()
+    assert run.status is RunStatus.SUCCEEDED
+    assert [a.outcome for a in run.stages[StageId.REPOSITORY].attempts] == [
+        AttemptOutcome.ERROR,
+        AttemptOutcome.SUCCEEDED,
+    ]
+    assert harness.calls(StageId.REQUIREMENTS) == 1
+
+
+async def test_permanent_provider_error_is_not_retried(make: MakeHarness) -> None:
+    harness = make({StageId.PLAN: [ModelError("bad key", retryable=False)]})
+    run = await harness.run()
+    assert (run.status, run.error) == (RunStatus.FAILED, ErrorCode.MODEL_PERMANENT)
+    assert harness.calls(StageId.PLAN) == 1
+
+
+async def test_slow_model_call_times_out_and_is_retried(make: MakeHarness) -> None:
+    harness = make()
+    harness.engine.model_timeout_seconds = 0.02
+    generate = harness.model.generate
+    slow = [True]
+
+    async def slow_once(request: ModelRequest) -> ModelResponse:
+        if slow.pop() if slow else False:
+            await asyncio.sleep(30)
+        return await generate(request)
+
+    harness.model.generate = slow_once  # type: ignore[method-assign]
+    run = await harness.run()
+    assert run.status is RunStatus.SUCCEEDED
+    assert run.stages[StageId.PLAN].attempts[0].error is ErrorCode.MODEL_TRANSIENT
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "not json",
+        '{"requirements": {}}',
+        Plan(
+            requirements=Assignment(questions=("q",), source_ids=("S99",)),
+            repository=Assignment(questions=("q",), source_ids=("S2",)),
+        ),
+    ],
+    ids=["not-json", "wrong-shape", "unknown-source"],
+)
+async def test_invalid_plan_is_retried_then_fails(make: MakeHarness, bad: str | Plan) -> None:
+    harness = make()
+    good = harness.script[StageId.PLAN][0]
+    recovered = await make({StageId.PLAN: [bad, good]}).run()
+    assert recovered.status is RunStatus.SUCCEEDED
+    failed = await make({StageId.PLAN: [bad]}).run()
+    assert (failed.status, failed.error) == (RunStatus.FAILED, ErrorCode.INVALID_OUTPUT)
+
+
+async def test_specialist_cannot_cite_a_source_it_was_not_given(make: MakeHarness) -> None:
+    harness = make()
+    other_report = harness.script[StageId.REPOSITORY][0]  # Cites S2 and S3.
+    run = await make({StageId.REQUIREMENTS: [other_report]}).run()
+    assert (run.status, run.error) == (RunStatus.FAILED, ErrorCode.INVALID_OUTPUT)
+
+
+async def test_unexpected_exception_is_retried_with_a_sanitised_code(
+    make: MakeHarness, caplog: pytest.LogCaptureFixture
+) -> None:
+    harness = make({StageId.PLAN: [RuntimeError("secret prompt text")]})
+    run = await harness.run()
+    assert (run.status, run.error) == (RunStatus.FAILED, ErrorCode.INTERNAL)
+    assert "RuntimeError" in caplog.text
+    assert "secret" not in caplog.text
+    assert "secret" not in run.model_dump_json()
+
+
+async def test_model_budget_stops_the_run(make: MakeHarness) -> None:
+    harness = make(limits=Limits(max_model_calls=3))
+    run = await harness.run()
+    assert (run.status, run.error) == (RunStatus.FAILED, ErrorCode.BUDGET_EXHAUSTED)
+    assert len(harness.model.requests) == 3
+
+
+async def test_revision_can_rescue_a_brief(make: MakeHarness) -> None:
+    rejected = Verdict(approved=False, issues=("Say how large exports behave.",))
+    harness = make({StageId.REVIEW: [rejected]})
+    run = await harness.run()
+    assert run.status is RunStatus.SUCCEEDED
+    assert run.published == run.stages[StageId.REVISE].output
+    revise = next(r for r in harness.model.requests if r.stage is StageId.REVISE)
+    assert "Say how large exports behave." in revise.prompt
+
+
+async def test_brief_that_fails_twice_is_a_labelled_draft(make: MakeHarness) -> None:
+    rejected = Verdict(approved=False, issues=("Unsupported.",))
+    harness = make({StageId.REVIEW: [rejected], StageId.FINAL_REVIEW: [rejected]})
+    run = await harness.run()
+    assert run.status is RunStatus.NEEDS_REVIEW
+    assert "**Draft.**" in await harness.engine.get_brief(owner=OWNER, run_id=run.id)
+
+
+async def test_cancel_during_a_model_call_discards_the_result(make: MakeHarness) -> None:
+    harness = make()
+    run = await harness.submit()
+    generate = harness.model.generate
+
+    async def cancel_then_answer(request: ModelRequest) -> ModelResponse:
+        await harness.engine.cancel(owner=OWNER, run_id=run.id)
+        return await generate(request)
+
+    harness.model.generate = cancel_then_answer  # type: ignore[method-assign]
+    run = await harness.runner.finish(run.id)
+    assert run.status is RunStatus.CANCELED
+    assert run.published is None
+    assert run.stages[StageId.PLAN].status is StageStatus.SKIPPED
+    assert len(harness.model.requests) == 1
+
+
+async def test_cancel_after_the_end_keeps_the_outcome(make: MakeHarness) -> None:
+    harness = make()
+    run = await harness.run()
+    assert await harness.engine.cancel(owner=OWNER, run_id=run.id) == run
+
+
+async def test_dispatch_outage_is_repaired_from_the_outbox(make: MakeHarness) -> None:
+    class DownAtFirst(MemoryQueue):
+        failures = 2
+
+        async def enqueue(self, task: StageTask, *, not_before: datetime) -> None:
+            if self.failures:
+                self.failures -= 1
+                raise ConnectionError
+            await super().enqueue(task, not_before=not_before)
+
+    harness = make()
+    harness.engine.queue = harness.runner._queue = DownAtFirst()
+    run = await harness.submit()
+    assert len(run.outbox) == 1
+    run = await harness.runner.finish(run.id)
+    assert run.status is RunStatus.SUCCEEDED
+
+
+async def test_task_lost_by_the_queue_is_sent_again(make: MakeHarness) -> None:
+    harness = make()
+    run = await harness.submit()
+    assert len(harness.queue.take_due(harness.clock.now())) == 1  # Taken, never delivered.
+    run = await harness.runner.finish(run.id)
+    assert run.status is RunStatus.SUCCEEDED
+
+
+async def test_delivery_after_the_deadline_times_the_run_out(make: MakeHarness) -> None:
+    harness = make()
+    run = await harness.submit()
+    harness.clock.advance(301)
+    [task] = harness.queue.take_due(harness.clock.now())
+    assert await harness.engine.handle(task) == "deadline_passed"
+    assert (await harness.store.get(run.id)).status is RunStatus.TIMED_OUT
+    assert harness.model.requests == []
+
+
+async def test_same_request_returns_the_same_run(make: MakeHarness) -> None:
+    harness = make()
+    first = await harness.submit("key")
+    assert (await harness.submit("key")).id == first.id
+    with pytest.raises(IdempotencyConflict):
+        await harness.engine.submit(
+            owner=OWNER, snapshot_id="invoice-export", idempotency_key="key", issue="Different"
+        )
+    assert (await harness.submit("key", owner="bob")).id != first.id
+
+
+async def test_active_runs_are_limited_per_owner(make: MakeHarness) -> None:
+    harness = make()
+    first = await harness.submit("1")
+    await harness.submit("2")
+    with pytest.raises(TooManyActiveRuns):
+        await harness.submit("3")
+    await harness.submit("1")  # A repeat is not a new run.
+    await harness.submit("3", owner="bob")
+    await harness.engine.cancel(owner=OWNER, run_id=first.id)
+    await harness.submit("3")
+
+
+async def test_other_owners_cannot_see_or_cancel_a_run(make: MakeHarness) -> None:
+    harness = make()
+    run = await harness.submit()
+    for attempt in (
+        harness.engine.get_run(owner="mallory", run_id=run.id),
+        harness.engine.cancel(owner="mallory", run_id=run.id),
+        harness.engine.get_brief(owner="mallory", run_id=run.id),
+        harness.engine.get_run(owner=OWNER, run_id="missing"),
+    ):
+        with pytest.raises(NotFound):
+            await attempt
+    assert not (await harness.store.get(run.id)).status.terminal
+
+
+async def test_unfinished_run_has_no_brief(make: MakeHarness) -> None:
+    harness = make()
+    run = await harness.submit()
+    with pytest.raises(NotFound):
+        await harness.engine.get_brief(owner=OWNER, run_id=run.id)
+
+
+@pytest.mark.parametrize("issue", ["", "  \n", "x" * 20_001])
+async def test_issue_size_is_checked(make: MakeHarness, issue: str) -> None:
+    with pytest.raises(ValueError, match="characters"):
+        await make().engine.submit(
+            owner=OWNER, snapshot_id="invoice-export", idempotency_key="k", issue=issue
+        )
