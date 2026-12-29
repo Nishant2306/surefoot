@@ -20,8 +20,29 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[cloud,dev]"
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy
-      - run: pytest --cov --cov-fail-under=90
+      - run: pytest -m "not emulator" --cov --cov-fail-under=90
+
+  cloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FIRESTORE_EMULATOR_HOST: 127.0.0.1:8787
+      REQUIRE_EMULATOR: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e ".[cloud,dev]"
+      - name: Start the Firestore emulator
+        run: |
+          docker run -d --name firestore -p 127.0.0.1:8787:8787 \
+            gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators \
+            gcloud emulators firestore start --host-port=0.0.0.0:8787
+          timeout 60 bash -c 'until curl -s http://127.0.0.1:8787 > /dev/null; do sleep 1; done'
+      - run: pytest -m emulator -s

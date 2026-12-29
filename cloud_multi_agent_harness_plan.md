@@ -21,14 +21,20 @@
 **Learned from the first real runs (step 2).**
 
 - Gemini's free tier often returned 503 errors, sometimes twice in a row. Gemini runs now allow five attempts per stage. Consider a second provider as a fallback before the public demo.
-- A lease must outlast the longest model call, so a killed worker took 45 seconds to be noticed. Workers should renew a short lease while they work.
+- A lease must outlast the longest model call, so a killed worker took 45 seconds to be noticed. Workers now renew a short lease while they work (step 3).
 - Each run took four to nine model calls, counting retries and the lost call. The sample issue used about 5,300 input and 2,200 output tokens with the team, and 3,200 and 1,100 with one agent. These are single runs, not a benchmark.
+
+**Changed in step 3.**
+
+- Cloud Storage is gone. Briefs are a few kilobytes, and Firestore can create a document exactly once, so a second storage service added permissions and failure modes for nothing. Revisit if an output could approach Firestore's 1 MiB limit.
+- Run updates use check-and-set instead of Firestore transactions. With two writers on the emulator, transactions took a median of 2 seconds because they lock what they read, and healthy workers lost their leases. Check-and-set took 20 ms. Measure again on real Firestore in step 4.
+- Cloud Tasks has no emulator. The tests use a small stand-in, so its behaviour must be confirmed on the real service in step 4.
 
 **Build steps.**
 
 1. Crash-tolerant engine, sample workflow and tests, all local. *Done.*
 2. Ollama and Gemini adapters, plus the single-agent baseline. *Done.*
-3. HTTP API, and Firestore, Cloud Tasks and Cloud Storage adapters tested against the same rules as the in-memory ones. Add lease renewal, so a lost worker is noticed in seconds.
+3. HTTP API, and Firestore, Cloud Tasks and Cloud Storage adapters tested against the same rules as the in-memory ones. Add lease renewal, so a lost worker is noticed in seconds. *Done.*
 4. Deployment to Google Cloud with Terraform.
 5. Public demo page with the kill-a-worker button.
 6. Evaluation on about 25 issues, results write-up and demo recording.

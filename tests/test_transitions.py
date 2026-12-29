@@ -28,6 +28,7 @@ from surefoot.transitions import (
     mark_dispatched,
     new_run,
     recover,
+    renew,
     reserve_model_call,
 )
 
@@ -159,6 +160,17 @@ def test_late_result_from_a_replaced_worker_is_rejected() -> None:
     assert run.stages[PLAN].output == ref("good")
 
 
+def test_renewal_extends_a_live_lease_but_never_revives_a_dead_one() -> None:
+    run = claim(make_run(lease_seconds=60), PLAN, generation=1, token="a", now=T0)
+    renewed = renew(run, PLAN, token="a", now=at(50))
+    assert recover(renewed, now=at(109)) == renewed
+    for token, seconds in (("a", 110), ("b", 60)):
+        with pytest.raises(TransitionRejected, match=Rejection.STALE_ATTEMPT):
+            renew(renewed, PLAN, token=token, now=at(seconds))
+    with pytest.raises(TransitionRejected, match=Rejection.RUN_FINISHED):
+        renew(cancel(renewed, now=at(51)), PLAN, token="a", now=at(52))
+
+
 def test_recovery_requeues_only_the_lost_stage() -> None:
     run = through(make_run(lease_seconds=60), PLAN, StageId.REPOSITORY)
     run = claim(run, StageId.REQUIREMENTS, generation=1, token="a", now=T0)
@@ -246,7 +258,9 @@ def test_permanent_error_fails_the_run_and_closes_the_sibling() -> None:
 
 
 def test_model_calls_are_capped_across_attempts() -> None:
-    run = claim(make_run(max_model_calls=1), PLAN, generation=1, token="a", now=T0)
+    run = claim(
+        make_run(max_model_calls=1, lease_seconds=60), PLAN, generation=1, token="a", now=T0
+    )
     run = reserve_model_call(run, PLAN, token="a", now=T0)
     run = claim(recover(run, now=at(60)), PLAN, generation=2, token="b", now=at(60))
     with pytest.raises(TransitionRejected, match=Rejection.BUDGET_EXHAUSTED):

@@ -26,7 +26,7 @@ from surefoot.state import (
 )
 from surefoot.transitions import REVIEWS, TransitionRejected
 
-LIMITS = Limits(max_model_calls=6, run_deadline_seconds=400)
+LIMITS = Limits(lease_seconds=60, max_model_calls=6, run_deadline_seconds=400)
 
 
 class RunMachine(RuleBasedStateMachine):
@@ -65,13 +65,15 @@ class RunMachine(RuleBasedStateMachine):
         self.workers.append((stage, token))
 
     @precondition(lambda self: self.workers)
-    @rule(data=st.data(), action=st.sampled_from(["call", "complete", "retry", "fail"]))
+    @rule(data=st.data(), action=st.sampled_from(["call", "renew", "complete", "retry", "fail"]))
     def worker_acts(self, data: st.DataObject, action: str) -> None:
         stage, token = data.draw(st.sampled_from(self.workers))
         live = self.run.stages[stage].lease
         try:
             if action == "call":
                 after = transitions.reserve_model_call(self.run, stage, token=token, now=self.now)
+            elif action == "renew":
+                after = transitions.renew(self.run, stage, token=token, now=self.now)
             elif action == "complete":
                 after = transitions.complete(
                     self.run,

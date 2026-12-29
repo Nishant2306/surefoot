@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from datetime import datetime
 
 import pytest
-from conftest import OWNER, MakeHarness
+from conftest import OWNER, Harness, MakeHarness
 
-from surefoot.adapters.memory import MemoryQueue
-from surefoot.local import KillOnce
+from surefoot.adapters.memory import MemoryQueue, SystemClock
+from surefoot.local import KillOnce, LocalRunner
 from surefoot.ports import (
     FaultPoint,
     IdempotencyConflict,
@@ -17,13 +18,15 @@ from surefoot.ports import (
     ModelRequest,
     ModelResponse,
     NotFound,
-    StageTask,
+    RecoverTask,
+    Task,
     TooManyActiveRuns,
 )
 from surefoot.state import (
     AttemptOutcome,
     ErrorCode,
     Limits,
+    Run,
     RunStatus,
     StageId,
     StageStatus,
@@ -227,7 +230,7 @@ async def test_dispatch_outage_is_repaired_from_the_outbox(make: MakeHarness) ->
     class DownAtFirst(MemoryQueue):
         failures = 2
 
-        async def enqueue(self, task: StageTask, *, not_before: datetime) -> None:
+        async def enqueue(self, task: Task, *, not_before: datetime) -> None:
             if self.failures:
                 self.failures -= 1
                 raise ConnectionError
@@ -353,6 +356,95 @@ async def test_a_wait_the_provider_asked_for_is_respected(make: MakeHarness) -> 
     assert (second.started_at - first.ended_at).total_seconds() >= 25
 
 
-def test_model_timeout_must_be_shorter_than_the_lease(make: MakeHarness) -> None:
-    with pytest.raises(ValueError, match="lease"):
-        make(limits=Limits(lease_seconds=30))
+async def test_a_lost_worker_is_noticed_without_waiting_for_the_sweep(make: MakeHarness) -> None:
+    harness = make(faults=KillOnce(StageId.REQUIREMENTS))
+    harness.runner = LocalRunner(harness.engine, harness.queue, sweep=False)
+    run = await harness.run()
+    assert run.status is RunStatus.SUCCEEDED
+    lost, retry = run.stages[StageId.REQUIREMENTS].attempts
+    assert (retry.started_at - lost.started_at).total_seconds() <= 17  # Lease, grace, tick.
+
+
+def real_time(harness: Harness) -> Harness:
+    harness.engine.clock = SystemClock()
+    harness.runner = LocalRunner(harness.engine, harness.queue, tick=0.02)
+    return harness
+
+
+async def test_a_slow_worker_keeps_its_lease(make: MakeHarness) -> None:
+    harness = real_time(make(limits=Limits(lease_seconds=0.3)))
+    harness.model._latency = 0.8  # Far longer than the lease, but the worker is alive.
+    run = await harness.run()
+    assert run.status is RunStatus.SUCCEEDED
+    assert all(len(s.attempts) <= 1 for s in run.stages.values())
+
+
+async def test_renewal_survives_a_store_outage(make: MakeHarness) -> None:
+    harness = real_time(make(limits=Limits(lease_seconds=0.6), workflow=WorkflowId.SOLO))
+    harness.model._latency = 0.9
+    run = await harness.submit()
+    mutate, outages = harness.store.mutate, 0
+
+    async def flaky(run_id: str, change: Callable[[Run], Run]) -> Run:
+        nonlocal outages
+        if harness.model.requests and not outages:
+            outages += 1
+            raise ConnectionError
+        return await mutate(run_id, change)
+
+    harness.store.mutate = flaky  # type: ignore[method-assign]
+    harness.runner = LocalRunner(harness.engine, harness.queue, tick=0.02, sweep=False)
+    run = await harness.runner.finish(run.id)
+    assert outages == 1
+    assert run.status is RunStatus.SUCCEEDED
+    assert len(run.stages[StageId.DRAFT].attempts) == 1
+
+
+async def test_cancelling_stops_a_model_call_that_is_under_way(make: MakeHarness) -> None:
+    harness = real_time(make(limits=Limits(lease_seconds=0.3)))
+    run = await harness.submit()
+    stopped = asyncio.Event()
+
+    async def endless(request: ModelRequest) -> ModelResponse:
+        await harness.engine.cancel(owner=OWNER, run_id=run.id)
+        try:
+            await asyncio.sleep(30)
+        finally:
+            stopped.set()
+        raise AssertionError
+
+    harness.model.generate = endless  # type: ignore[method-assign]
+    [task] = harness.queue.take_due(harness.engine.clock.now())
+    assert await asyncio.wait_for(harness.engine.handle(task), timeout=3) == "run_finished"
+    assert stopped.is_set()
+
+
+async def test_repeating_a_submit_finishes_one_that_never_dispatched(make: MakeHarness) -> None:
+    harness = make()
+    enqueue = harness.queue.enqueue
+
+    async def down(task: Task, *, not_before: datetime) -> None:
+        raise ConnectionError
+
+    harness.queue.enqueue = down  # type: ignore[method-assign]
+    await harness.submit("key")
+    harness.queue.enqueue = enqueue  # type: ignore[method-assign]
+    await harness.submit("key")
+    assert len(harness.queue.take_due(harness.clock.now())) == 1
+
+
+async def test_the_sweep_recovers_a_lost_worker_when_no_check_could_be_queued(
+    make: MakeHarness,
+) -> None:
+    harness = make(faults=KillOnce(StageId.PLAN))
+    enqueue = harness.queue.enqueue
+
+    async def refuse_checks(task: Task, *, not_before: datetime) -> None:
+        if isinstance(task, RecoverTask):
+            raise ConnectionError
+        await enqueue(task, not_before=not_before)
+
+    harness.queue.enqueue = refuse_checks  # type: ignore[method-assign]
+    run = await harness.run()
+    assert run.status is RunStatus.SUCCEEDED
+    assert len(run.stages[StageId.PLAN].attempts) == 2

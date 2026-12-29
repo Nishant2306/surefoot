@@ -6,10 +6,9 @@ import pytest
 from conftest import MakeHarness
 
 from surefoot.adapters.fake_model import cite
-from surefoot.adapters.memory import MemoryArtifacts
 from surefoot.ports import NotFound
 from surefoot.snapshot import Citation, Snapshot, Source, load_snapshot
-from surefoot.state import ArtifactRef, RunStatus, StageId
+from surefoot.state import RunStatus, StageId
 from surefoot.workflow.render import render_issue, render_source
 from surefoot.workflow.schemas import Brief, Claim, ClaimKind
 from surefoot.workflow.stages import citation_problems
@@ -96,13 +95,3 @@ async def test_specialists_are_sent_only_their_assigned_sources(make: MakeHarnes
 def test_cite_refuses_text_that_is_not_there(snapshot: Snapshot) -> None:
     with pytest.raises(ValueError, match="not found"):
         cite(snapshot, "S1", "no such text")
-
-
-async def test_artifacts_are_written_once() -> None:
-    store = MemoryArtifacts()
-    ref = await store.put("k", b"one")
-    with pytest.raises(FileExistsError):
-        await store.put("k", b"two")
-    assert await store.get(ref) == b"one"
-    with pytest.raises(NotFound):
-        await store.get(ArtifactRef(key="missing", sha256=""))

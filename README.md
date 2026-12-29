@@ -10,15 +10,15 @@ The sample workflow turns a software issue into an engineering brief. A planner 
 two specialists that work in parallel, a writer merges their findings, and a reviewer
 checks them. Every factual claim cites real lines in the repository snapshot.
 
-> **Status:** the engine runs locally with scripted, Gemini and Ollama models. The cloud
-> deployment and a public demo are next. See the [plan](cloud_multi_agent_harness_plan.md).
+> **Status:** the engine, web API and Google Cloud adapters work and are tested locally
+> against emulators. The deployment and a public demo are next. See the [plan](cloud_multi_agent_harness_plan.md).
 
 ## Try it
 
 Needs Python 3.11 or later. The default model is scripted, so there is no API key and no cost.
 
 ```
-pip install -e ".[dev]"
+pip install -e ".[cloud,dev]"
 surefoot demo
 surefoot demo --kill requirements
 ```
@@ -58,11 +58,31 @@ surefoot demo --workflow solo
 reads every source and writes the brief alone. Both face the same review and run on the
 same engine, so comparing them shows what delegation adds.
 
+### As a web API
+
+```
+surefoot serve
+```
+
+This runs the API and a worker in one process and prints an access token. Open
+<http://127.0.0.1:8000/docs> to try it.
+
+| Request | What it does |
+| --- | --- |
+| `POST /runs` | Start a run. Needs an `Idempotency-Key` header, so a retry never starts a second run. |
+| `GET /runs/{id}` | Status, every stage and attempt, and token usage |
+| `POST /runs/{id}/cancel` | Stop a run. A run that already finished keeps its outcome. |
+| `GET /runs/{id}/artifact` | The finished brief, as Markdown |
+
+In the cloud, the API and the worker are separate services. The worker is private, and only
+the worker gets the model key.
+
 ## How it stays upright
 
 | Problem | What Surefoot does |
 | --- | --- |
-| A worker dies | Each claim is a lease that expires. Recovery gives the stage to a new worker. |
+| A worker dies | A worker keeps renewing a short lease. When it stops, a check that was queued in advance gives the stage to a new worker. |
+| Two workers update a run at once | A write only succeeds if the run has not changed since it was read. The loser reads again and retries. |
 | A dead worker comes back late | A result needs the current lease token, so the late one is rejected. |
 | A task is delivered twice | Only one delivery can claim a stage. The other exits without doing work. |
 | The provider is overloaded | Retries back off, and wait longer if the provider asks. Bad keys and used-up daily quotas fail at once. |
@@ -72,7 +92,8 @@ same engine, so comparing them shows what delegation adds.
 
 The rules live in [`transitions.py`](src/surefoot/transitions.py) as pure functions with no
 I/O. [`engine.py`](src/surefoot/engine.py) connects them to a queue, a store and a model
-through the interfaces in [`ports.py`](src/surefoot/ports.py).
+through the interfaces in [`ports.py`](src/surefoot/ports.py). In memory for local runs, and
+Firestore and Cloud Tasks in the cloud.
 
 ## Tests
 
@@ -85,6 +106,16 @@ mypy
 The tests kill a worker at every stage and at four different moments. They also use
 [Hypothesis](https://hypothesis.readthedocs.io) to search random orderings of crashes,
 duplicates, delays and cancellations for one that breaks a guarantee.
+
+The in-memory and Firestore stores must pass the same tests. Another test starts the API, two
+workers and Firestore as separate processes, kills a worker during a model call, and checks
+that only its stage runs again. These need the Firestore emulator:
+
+```
+docker run -d --rm --name surefoot-firestore -p 127.0.0.1:8787:8787 gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators gcloud emulators firestore start --host-port=0.0.0.0:8787
+```
+
+Set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8787` before running `pytest`. Without it, they are skipped.
 
 ## License
 
