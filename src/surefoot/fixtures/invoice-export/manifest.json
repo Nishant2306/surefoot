@@ -1,0 +1,11 @@
+{
+  "id": "invoice-export",
+  "title": "Let users export filtered invoices to CSV",
+  "sources": [
+    {"id": "S1", "path": "docs/api.md", "kind": "docs"},
+    {"id": "S2", "path": "src/invoices/routes.py", "kind": "code"},
+    {"id": "S3", "path": "src/invoices/service.py", "kind": "code"},
+    {"id": "S4", "path": "tests/test_invoices.py", "kind": "tests"},
+    {"id": "S5", "path": "docs/tree.txt", "kind": "tree"}
+  ]
+}
