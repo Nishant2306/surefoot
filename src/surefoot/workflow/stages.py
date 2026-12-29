@@ -9,7 +9,7 @@ from typing import Protocol, TypeVar
 from pydantic import BaseModel
 
 from ..snapshot import Snapshot
-from ..state import StageId
+from ..state import StageId, WorkflowId
 from .render import render_issue, render_source
 from .schemas import Assignment, Brief, Claim, ClaimKind, Plan, Review, SpecialistReport, Verdict
 
@@ -31,6 +31,7 @@ class LoadOutput(Protocol):
 @dataclass(frozen=True)
 class StageContext:
     stage: StageId
+    workflow: WorkflowId
     issue: str
     snapshot: Snapshot
     call_model: CallModel
@@ -99,11 +100,13 @@ async def _specialist(ctx: StageContext, assignment: Assignment, focus: str) -> 
 
 
 async def _draft(ctx: StageContext) -> StageResult:
-    reports = await _reports(ctx)
+    if ctx.workflow is WorkflowId.SOLO:
+        task, evidence = "Read the sources and write the brief.", _sources(ctx)
+    else:
+        task = "Write the brief from the specialists' reports. Keep their citations."
+        evidence = await _reports(ctx)
     brief = await ctx.call_model(
-        f"{BASE}\nWrite the brief from the specialists' reports. Keep their citations.",
-        f"{render_issue(ctx.issue)}\n\n{reports}",
-        Brief,
+        f"{BASE}\n{task}", f"{render_issue(ctx.issue)}\n\n{evidence}", Brief
     )
     return StageResult(brief)
 
@@ -138,9 +141,12 @@ async def _revise(ctx: StageContext) -> StageResult:
     brief = await ctx.load(StageId.DRAFT, Brief)
     review = await ctx.load(StageId.REVIEW, Review)
     problems = "\n".join(f"- {p}" for p in (*review.issues, *review.citation_problems))
+    evidence = _sources(ctx)
+    if ctx.workflow is WorkflowId.TEAM:
+        evidence += f"\n\n{await _reports(ctx)}"
     revised = await ctx.call_model(
         f"{BASE}\nRevise the brief to fix every problem listed. Change nothing else.",
-        f"{render_issue(ctx.issue)}\n\n{_sources(ctx)}\n\n{await _reports(ctx)}\n\n"
+        f"{render_issue(ctx.issue)}\n\n{evidence}\n\n"
         f"Brief:\n{brief.model_dump_json(indent=2)}\n\nProblems:\n{problems}",
         Brief,
     )

@@ -29,9 +29,12 @@ class TooManyActiveRuns(Exception):
 
 
 class ModelError(Exception):
-    def __init__(self, message: str = "", *, retryable: bool) -> None:
+    """The provider failed. The message is logged, so it must not contain prompt text."""
+
+    def __init__(self, message: str = "", *, retryable: bool, retry_after: float = 0) -> None:
         super().__init__(message)
         self.retryable = retryable
+        self.retry_after = retry_after
 
 
 class WorkerKilled(BaseException):

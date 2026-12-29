@@ -24,18 +24,29 @@ from .state import (
     StageId,
     StageStatus,
     Usage,
+    WorkflowId,
 )
 
-WORKFLOW_VERSION = "brief-1"
+WORKFLOW_VERSION = "brief-2"
 
-DEPENDS_ON: dict[StageId, tuple[StageId, ...]] = {
-    StageId.PLAN: (),
-    StageId.REQUIREMENTS: (StageId.PLAN,),
-    StageId.REPOSITORY: (StageId.PLAN,),
-    StageId.DRAFT: (StageId.REQUIREMENTS, StageId.REPOSITORY),
+Graph = dict[StageId, tuple[StageId, ...]]
+
+_REVIEW_LOOP: Graph = {
     StageId.REVIEW: (StageId.DRAFT,),
     StageId.REVISE: (StageId.REVIEW,),
     StageId.FINAL_REVIEW: (StageId.REVISE,),
+}
+
+# Each stage and the stages it waits for.
+WORKFLOWS: dict[WorkflowId, Graph] = {
+    WorkflowId.TEAM: {
+        StageId.PLAN: (),
+        StageId.REQUIREMENTS: (StageId.PLAN,),
+        StageId.REPOSITORY: (StageId.PLAN,),
+        StageId.DRAFT: (StageId.REQUIREMENTS, StageId.REPOSITORY),
+        **_REVIEW_LOOP,
+    },
+    WorkflowId.SOLO: {StageId.DRAFT: (), **_REVIEW_LOOP},
 }
 
 # The review stages decide the run's outcome. Each one judges the stage named here.
@@ -69,20 +80,26 @@ def new_run(
     model: str,
     limits: Limits,
     now: datetime,
+    workflow: WorkflowId = WorkflowId.TEAM,
 ) -> Run:
+    graph = WORKFLOWS[workflow]
     run = Run(
         id=run_id,
         owner=owner,
         snapshot_id=snapshot_id,
         issue=issue,
         model=model,
+        workflow=workflow,
         workflow_version=WORKFLOW_VERSION,
         limits=limits,
         created_at=now,
         deadline=now + timedelta(seconds=limits.run_deadline_seconds),
-        stages={stage: Stage(id=stage) for stage in StageId},
+        stages={stage: Stage(id=stage) for stage in graph},
     )
-    return _enqueue(run, StageId.PLAN, now)
+    for stage, needs in graph.items():
+        if not needs:
+            run = _enqueue(run, stage, now)
+    return run
 
 
 def claim(run: Run, stage_id: StageId, *, generation: int, token: str, now: datetime) -> Run:
@@ -144,7 +161,7 @@ def complete(
         if stage_id is StageId.FINAL_REVIEW:
             return _finish(run, RunStatus.NEEDS_REVIEW, now, published=reviewed)
 
-    for candidate, needs in DEPENDS_ON.items():
+    for candidate, needs in WORKFLOWS[run.workflow].items():
         if run.stages[candidate].status is StageStatus.BLOCKED and all(
             run.stages[need].status is StageStatus.SUCCEEDED for need in needs
         ):
@@ -161,11 +178,13 @@ def fail_attempt(
     retryable: bool,
     now: datetime,
     jitter: float = 1.0,
+    retry_after: float = 0,
     usage: Usage | None = None,
 ) -> Run:
     """Record a failed attempt, then retry with backoff or fail the run.
 
     `jitter` in [0, 1] scales the delay between half and all of the backoff.
+    `retry_after` is a wait the provider asked for. It can only lengthen the delay.
     """
     stage = _require_attempt(run, stage_id, token, now)
     stage = _end_attempt(stage, AttemptOutcome.ERROR, now, error)
@@ -174,7 +193,7 @@ def fail_attempt(
     backoff = min(
         limits.backoff_base_seconds * 2 ** (len(stage.attempts) - 1), limits.backoff_max_seconds
     )
-    delay = backoff * (0.5 + 0.5 * jitter)
+    delay = max(backoff * (0.5 + 0.5 * jitter), retry_after)
     return _retry_or_fail(run, stage_id, error, now, retryable=retryable, delay=delay)
 
 
@@ -200,7 +219,7 @@ def recover(run: Run, *, now: datetime) -> Run:
     if now >= run.deadline:
         return _finish(run, RunStatus.TIMED_OUT, now)
 
-    for stage_id in StageId:
+    for stage_id in run.stages:
         stage = run.stages[stage_id]
         if stage.lease is not None and now >= stage.lease.expires_at:
             stage = _end_attempt(stage, AttemptOutcome.LEASE_EXPIRED, now, ErrorCode.WORKER_LOST)

@@ -29,6 +29,13 @@ class RunStatus(StrEnum):
         return self not in (RunStatus.QUEUED, RunStatus.RUNNING)
 
 
+class WorkflowId(StrEnum):
+    """Two ways to do the same job, run by the same engine so they can be compared."""
+
+    TEAM = "team"  # A planner and two parallel specialists feed the writer.
+    SOLO = "solo"  # One agent reads everything and writes. The review is identical.
+
+
 class StageId(StrEnum):
     PLAN = "plan"
     REQUIREMENTS = "requirements"
@@ -140,6 +147,7 @@ class Run(Frozen):
     snapshot_id: str
     issue: str
     model: str
+    workflow: WorkflowId
     workflow_version: str
     limits: Limits
     created_at: datetime

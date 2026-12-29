@@ -29,7 +29,7 @@ from .ports import (
     TaskQueue,
 )
 from .snapshot import Snapshot, load_snapshot
-from .state import ErrorCode, Limits, Run, RunStatus, StageId, Usage
+from .state import ErrorCode, Limits, Run, RunStatus, StageId, Usage, WorkflowId
 from .transitions import Rejection, TransitionRejected
 from .workflow.render import render_brief
 from .workflow.schemas import Brief
@@ -66,10 +66,20 @@ class Engine:
     new_id: Callable[[], str] = _new_id
     jitter: Callable[[], float] = random.random
 
+    def __post_init__(self) -> None:
+        if self.model_timeout_seconds >= self.limits.lease_seconds:
+            raise ValueError("a model call must time out before the lease on its stage expires")
+
     # --- caller-facing operations ---
 
     async def submit(
-        self, *, owner: str, snapshot_id: str, idempotency_key: str, issue: str | None = None
+        self,
+        *,
+        owner: str,
+        snapshot_id: str,
+        idempotency_key: str,
+        issue: str | None = None,
+        workflow: WorkflowId = WorkflowId.TEAM,
     ) -> tuple[Run, bool]:
         """Start a run. Returns the run, and whether this call created it."""
         snapshot = self.load_snapshot(snapshot_id)
@@ -83,12 +93,13 @@ class Engine:
             issue=text,
             model=self.model.name,
             limits=self.limits,
+            workflow=workflow,
             now=self.clock.now(),
         )
         run, created = await self.store.create(
             run,
             idempotency_key=idempotency_key,
-            request_hash=hashlib.sha256(f"{snapshot.id}\0{text}".encode()).hexdigest(),
+            request_hash=hashlib.sha256(f"{snapshot.id}\0{workflow}\0{text}".encode()).hexdigest(),
             max_active=self.max_active_runs,
         )
         if created:
@@ -179,6 +190,7 @@ class Engine:
             result = await run_stage(
                 StageContext(
                     stage=task.stage,
+                    workflow=run.workflow,
                     issue=run.issue,
                     snapshot=self.load_snapshot(run.snapshot_id),
                     call_model=call_model,
@@ -208,7 +220,8 @@ class Engine:
             return rejected.reason.value
         except ModelError as error:
             code = ErrorCode.MODEL_TRANSIENT if error.retryable else ErrorCode.MODEL_PERMANENT
-            return await fail(code, error.retryable, usage)
+            log.warning("model error: %s %s", task.name, error)
+            return await fail(code, error.retryable, usage, error.retry_after)
         except (ValidationError, InvalidOutput):
             return await fail(ErrorCode.INVALID_OUTPUT, True, usage)
         except Exception as error:
@@ -235,7 +248,13 @@ class Engine:
     # --- internals ---
 
     async def _fail(
-        self, task: StageTask, token: str, code: ErrorCode, retryable: bool, usage: Usage
+        self,
+        task: StageTask,
+        token: str,
+        code: ErrorCode,
+        retryable: bool,
+        usage: Usage,
+        retry_after: float = 0,
     ) -> str:
         jitter = self.jitter()
         try:
@@ -249,6 +268,7 @@ class Engine:
                     retryable=retryable,
                     usage=usage,
                     jitter=jitter,
+                    retry_after=retry_after,
                     now=self.clock.now(),
                 ),
             )
