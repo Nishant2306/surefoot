@@ -19,8 +19,10 @@ from surefoot.workflow.schemas import (
 )
 
 from .grade import FactMark, Marks, PointMark
+from .records import Made
 
 SUMMARY = "A scripted answer that is the same for every request."
+ANSWERS = (Made.NO, Made.FULLY, Made.PARTLY)
 
 
 class ScriptedModel:
@@ -51,9 +53,6 @@ def _reply(request: ModelRequest) -> BaseModel:
     numbers = [int(n) for n in re.findall(r"^(\d+)\. ", request.prompt, re.MULTILINE)]
     if request.output_schema is Marks[FactMark]:
         return Marks[FactMark](marks=tuple(FactMark(number=n, supported=True) for n in numbers))
-    # Accepts every other point.
     return Marks[PointMark](
-        marks=tuple(
-            PointMark(number=n, covered=n % 2 == 1, quote=SUMMARY if n % 2 else "") for n in numbers
-        )
+        marks=tuple(PointMark(number=n, made=ANSWERS[n % 3], quotes=(SUMMARY,)) for n in numbers)
     )

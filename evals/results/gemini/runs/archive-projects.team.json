@@ -1,0 +1,171 @@
+{
+  "job": {
+    "case": "archive-projects",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "5e92e845cb98704ddf285f2a83cf6af5224c467f38ec2de4d3671c844cc37a08",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T03:30:13.861694Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 13.9,
+  "killed": false,
+  "model_calls": 7,
+  "usage": {
+    "input_tokens": 4557,
+    "output_tokens": 2606,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "plan: model_transient",
+    "plan: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Replace permanent project deletion with archiving so that projects disappear everywhere but can be restored by an admin.",
+    "requirements": [
+      {
+        "text": "The Project model inherits from ApplicationRecord and has a belongs_to association with team and a has_many association with tasks.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "Project has a destroy dependent association with tasks in app/models/project.rb.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 3,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "The ProjectsController currently destroys projects via a destroy action and redirects to projects_path.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 6,
+            "end_line": 9
+          }
+        ]
+      },
+      {
+        "text": "ProjectsController index queries all current team projects in app/controllers/projects_controller.rb.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 3,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "The SearchController queries current_team.projects to find projects matching a search query.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 3,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "The WeeklyDigestJob iterates over all Project records using find_each.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 3,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "The Billing class counts all projects of a team to calculate the monthly total.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 3,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Add an archived_at timestamp column to the projects table to support archiving.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Replace the destroy action in ProjectsController with an archive action that sets an archived flag or timestamp instead of deleting the record, and add a restore action accessible only to admins.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Add a default scope or custom scope to exclude archived projects from normal team project queries, index actions, and search results.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Update background jobs like WeeklyDigestJob to exclude archived projects.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "Project model and database table for projects.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "ProjectsController routing and actions.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "SearchController and WeeklyDigestJob query logic.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Add unit and controller tests to verify that archiving a project hides it from normal queries and search results.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Add authorization tests to ensure that only admins can restore archived projects.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What defines an admin user and how admin permissions are checked in the application is not specified in the provided source files.",
+      "Whether billing should continue to charge for archived projects or exclude them is not specified.",
+      "What specific test files exist in the test suite for projects since they were not provided in the sources?"
+    ]
+  }
+}

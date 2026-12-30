@@ -1,0 +1,96 @@
+{
+  "job": {
+    "case": "archive-projects",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "8be3be1e82d9fa4ab6928b137b9936a529568b02b9730442996a6ea688688bbb",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Add a restore action for admins to unarchive projects."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Search controller queries current_team projects (`app/controllers/search_controller.rb:1-5`)",
+        "Update Project model to include scopes or default scopes to exclude archived projects from normal queries.",
+        "Verify that archived projects do not appear in project lists, searches, or weekly digests."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "WeeklyDigestJob processes all projects (`app/jobs/weekly_digest_job.rb:1-4`)",
+        "Verify that archived projects do not appear in project lists, searches, or weekly digests."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Billing calculates monthly total based on all team projects count (`app/models/billing.rb:3-5`)",
+        "Should billing still charge for archived projects or exclude them?"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Verify that archived projects do not appear in project lists, searches, or weekly digests.",
+        "Verify that an admin can successfully restore an archived project."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "Project model has a destroy method called in ProjectsController",
+      "supported": true
+    },
+    {
+      "text": "Projects index lists current_team projects",
+      "supported": true
+    },
+    {
+      "text": "Search controller queries current_team projects",
+      "supported": true
+    },
+    {
+      "text": "WeeklyDigestJob processes all projects",
+      "supported": true
+    },
+    {
+      "text": "Billing calculates monthly total based on all team projects count",
+      "supported": true
+    },
+    {
+      "text": "Project model",
+      "supported": true
+    },
+    {
+      "text": "Projects controller",
+      "supported": true
+    },
+    {
+      "text": "Search controller",
+      "supported": true
+    },
+    {
+      "text": "Weekly digest job",
+      "supported": true
+    },
+    {
+      "text": "Billing logic",
+      "supported": true
+    }
+  ]
+}

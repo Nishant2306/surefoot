@@ -1,0 +1,190 @@
+{
+  "job": {
+    "case": "archive-projects",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "5e92e845cb98704ddf285f2a83cf6af5224c467f38ec2de4d3671c844cc37a08",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T03:30:10.309651Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 3.54,
+  "killed": false,
+  "model_calls": 2,
+  "usage": {
+    "input_tokens": 2266,
+    "output_tokens": 1109,
+    "reported_calls": 2
+  },
+  "failed_attempts": [],
+  "approved_first": true,
+  "brief": {
+    "summary": "Replace project destruction with archiving so that projects can be restored by an admin and disappear from normal views.",
+    "requirements": [
+      {
+        "text": "Project model has a destroy method called in ProjectsController",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 6,
+            "end_line": 9
+          }
+        ]
+      },
+      {
+        "text": "Projects index lists current_team projects",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 2,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "Search controller queries current_team projects",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "WeeklyDigestJob processes all projects",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "Billing calculates monthly total based on all team projects count",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 3,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Add an archived_at or similar column to the projects table to support archiving.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Update Project model to include scopes or default scopes to exclude archived projects from normal queries.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Update ProjectsController destroy action to archive the project instead of destroying it.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Add a restore action for admins to unarchive projects.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "Project model",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "Projects controller",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 10
+          }
+        ]
+      },
+      {
+        "text": "Search controller",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Weekly digest job",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "Billing logic",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Verify that deleting a project archives it instead of removing it from the database.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify that archived projects do not appear in project lists, searches, or weekly digests.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify that an admin can successfully restore an archived project.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "Should billing still charge for archived projects or exclude them?",
+      "How is admin status determined for restoring a project?"
+    ]
+  }
+}

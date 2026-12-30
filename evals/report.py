@@ -19,9 +19,11 @@ from surefoot.workflow.stages import citation_problems
 from .cases import Case, CaseKind, PointKind
 from .check import HumanMarks
 from .grade import claims, rules_sha
-from .records import Grade, Record, load_all
+from .records import Grade, Made, Record, load_all
 
 RESAMPLES = 10_000
+ENOUGH = 10  # Requests needed before an interval means anything.
+CLOSE = 5  # Citing a whole file does not show where to look.
 
 
 @dataclass(frozen=True)
@@ -30,12 +32,12 @@ class Scored:
 
     record: Record
     case: Case
-    covered: tuple[bool, ...]
+    made: tuple[Made, ...]
     facts: tuple[bool, ...]
 
     @property
     def coverage(self) -> float:
-        return mean(self.covered)
+        return mean(m.credit for m in self.made)
 
 
 @dataclass(frozen=True)
@@ -59,7 +61,7 @@ def load_results(folder: Path, cases: Mapping[str, Case]) -> Results:
         case = cases[record.job.case]
         marks = grades.get(name)
         if record.brief is None:
-            scored = Scored(record, case, (False,) * len(case.points), ())
+            scored = Scored(record, case, (Made.NO,) * len(case.points), ())
         elif marks is None or marks.rules_sha != rules_sha(case.points):
             ungraded.append(name)
             continue
@@ -67,7 +69,7 @@ def load_results(folder: Path, cases: Mapping[str, Case]) -> Results:
             scored = Scored(
                 record,
                 case,
-                tuple(p.covered for p in marks.points),
+                tuple(p.made for p in marks.points),
                 tuple(f.supported for f in marks.facts),
             )
         (kills if record.job.kill else runs).append(scored)
@@ -94,7 +96,9 @@ def interval(differences: Sequence[float]) -> tuple[float, float]:
 
 def cites(brief: Brief, evidence: Sequence[Citation]) -> bool:
     """Whether the brief points at one of the lines that show this. No model is involved."""
-    given = [c for claim in claims(brief) for c in claim.citations]
+    given = [
+        c for claim in claims(brief) for c in claim.citations if c.end_line - c.start_line < CLOSE
+    ]
     return any(
         c.source_id == e.source_id and c.start_line <= e.start_line <= c.end_line
         for c in given
@@ -129,16 +133,20 @@ def _percent(hits: Sequence[bool]) -> str:
     return f"{100 * mean(hits):.0f}% ({sum(hits)}/{len(hits)})" if hits else "-"
 
 
+def _credit(made: Sequence[Made]) -> str:
+    """A point made partly counts as half."""
+    total = sum(m.credit for m in made)
+    return f"{100 * total / len(made):.0f}% ({total:g}/{len(made)})" if made else "-"
+
+
+def _all(runs: list[Scored]) -> list[Made]:
+    return [m for s in runs for m in s.made]
+
+
 def _points(kind: PointKind) -> Callable[[list[Scored]], str]:
     def row(runs: list[Scored]) -> str:
-        return _percent(
-            [
-                c
-                for s in runs
-                for p, c in zip(s.case.points, s.covered, strict=True)
-                if p.kind is kind
-            ]
-        )
+        pairs = [(p, m) for s in runs for p, m in zip(s.case.points, s.made, strict=True)]
+        return _credit([m for p, m in pairs if p.kind is kind])
 
     return row
 
@@ -163,12 +171,17 @@ ROWS: tuple[tuple[str, Callable[[list[Scored]], str]], ...] = (
     ("Runs", lambda r: str(len(r))),
     ("Produced a brief", lambda r: _percent([s.record.brief is not None for s in r])),
     ("First draft accepted", lambda r: _percent([s.record.approved_first for s in r])),
-    ("**Expected points made**", lambda r: _percent([c for s in r for c in s.covered])),
+    ("**Expected points made**", lambda r: _credit(_all(r))),
+    ("Made fully", lambda r: _percent([m is Made.FULLY for m in _all(r)])),
+    ("Made at least partly", lambda r: _percent([m is not Made.NO for m in _all(r)])),
     ("Points on what is required", _points(PointKind.REQUIREMENT)),
     ("Points on what is affected in the code", _points(PointKind.COMPONENT)),
     ("Points on what to test", _points(PointKind.TEST)),
     ("Points on what nobody knows yet", _points(PointKind.UNKNOWN)),
-    ("Cites the lines that matter", lambda r: _percent([e for s in r for e in evidence_found(s)])),
+    (
+        f"Cites the lines that matter, within {CLOSE}",
+        lambda r: _percent([e for s in r for e in evidence_found(s)]),
+    ),
     ("Facts supported by the cited lines", lambda r: _percent([f for s in r for f in s.facts])),
     ("Briefs with a broken citation", _broken),
     ("Words in a brief, median", _size),
@@ -209,12 +222,13 @@ def _compare(team: list[Scored], solo: list[Scored]) -> list[str]:
     differences = [s.coverage - alone[s.case.id] for s in team if s.case.id in alone]
     if not differences:
         return []
-    low, high = interval(differences)
-    verdict = (
-        "so neither is clearly better"
-        if low <= 0 <= high
-        else "so chance alone is unlikely to explain it"
-    )
+    if len(differences) < ENOUGH:
+        certainty = "That is too few requests to say more."
+    else:
+        low, high = interval(differences)
+        clear = "chance alone is unlikely to explain it"
+        verdict = "neither is clearly better" if low <= 0 <= high else clear
+        certainty = f"The 95% interval is {100 * low:+.0f} to {100 * high:+.0f}, so {verdict}."
     return [
         "## Request by request",
         "",
@@ -223,7 +237,7 @@ def _compare(team: list[Scored], solo: list[Scored]) -> list[str]:
         f"and they tied on {sum(d == 0 for d in differences)}.",
         "",
         f"The mean difference is {100 * mean(differences):+.0f} percentage points for five agents. "
-        f"The 95% interval is {100 * low:+.0f} to {100 * high:+.0f}, {verdict}.",
+        f"{certainty}",
         "",
     ]
 
@@ -233,7 +247,7 @@ def _by_kind(team: list[Scored], solo: list[Scored]) -> list[str]:
     for kind in CaseKind:
         pair = [[s for s in runs if s.case.kind is kind] for runs in (team, solo)]
         if any(pair):
-            made = [_percent([c for s in runs for c in s.covered]) for runs in pair]
+            made = [_credit(_all(runs)) for runs in pair]
             out.append(f"| {kind} | {len(pair[0])} | {made[0]} | {made[1]} |")
     return [*out, ""]
 
@@ -253,8 +267,8 @@ def _kills(results: Results) -> list[str]:
         landed = record.job.kill if record.killed else "did not land"
         out.append(
             f"| {scored.case.id} | {landed} | {record.status} | {record.seconds:.1f} | "
-            f"{f'{other.record.seconds:.1f}' if other else '-'} | {_percent(scored.covered)} | "
-            f"{_percent(other.covered) if other else '-'} |"
+            f"{f'{other.record.seconds:.1f}' if other else '-'} | {_credit(scored.made)} | "
+            f"{_credit(other.made) if other else '-'} |"
         )
     return [*out, ""]
 
@@ -265,15 +279,15 @@ def _trust(results: Results) -> list[str]:
         (person, judge)
         for scored in (*results.runs, *results.kills)
         if (marks := results.human.get(scored.record.job.name))
-        for person, judge in zip(marks.covered, scored.covered, strict=True)
+        for person, judge in zip(marks.made, scored.made, strict=True)
     ]
     if pairs:
         same = _percent([a == b for a, b in pairs])
         out += [
             f"- A person marked {len(pairs)} of the same points without seeing the judge's answer "
-            f"or the workflow. They agreed on {same}. The judge was too generous on "
-            f"{sum(b and not a for a, b in pairs)} and too strict on "
-            f"{sum(a and not b for a, b in pairs)}."
+            f"or the workflow. They gave the same answer on {same}. The judge was too generous on "
+            f"{sum(b.credit > a.credit for a, b in pairs)} and too strict on "
+            f"{sum(a.credit > b.credit for a, b in pairs)}."
         ]
     else:
         out += ["- No person has checked the judge yet."]

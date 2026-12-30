@@ -7,12 +7,18 @@ There are 25 invented requests, each with a few small files and 5 to 8 points th
 ## How it is measured
 
 - **Same conditions.** Each request goes through both workflows with the same model, files, limits and reviewer. The two take turns to go first.
-- **Points made.** A model reads each brief and decides which points it makes. It is not told which workflow wrote the brief. It must quote the brief, and code checks that the quote is really there.
+- **Points made.** A model reads each brief and decides whether it makes each point fully, partly or not at all. Partly counts as half. The model is not told which workflow wrote the brief. It must quote the brief, and code checks that the quotes are really there.
 - **Facts supported.** The same model gets each fact with the lines it cites, and decides whether they show it.
-- **Checks without a model.** Whether citations point at real lines, whether they include the lines that matter, and how long everything took.
+- **Checks without a model.** Whether citations point at real lines, whether they lead to within five lines of what matters, and how long everything took.
 - **A person checks the judge.** They mark a sample of the briefs without seeing the workflow or the judge's answers. The report says how often they agreed.
 - **Failures count.** A run without a brief makes no points. A wrong key or an empty daily quota stops the evaluation instead, because it says nothing about the workflow.
 - **Lost workers.** Ten more team runs lose a worker, two at each stage, after its work is stored but before it is recorded.
+
+## What the trial changed
+
+A trial on two requests, `admin-audit-log` and `archive-projects`, showed that the first way of marking did not work. The judge could only say yes or no and give one quote. It was too strict, and once gave two briefs different marks for saying the same thing. Three answers and several quotes fixed this: two separate passes then agreed on 27 of 28 answers.
+
+The requests, the points and the agents did not change. The person's check leaves out these two requests, because the judge was corrected on them.
 
 ## Run it
 

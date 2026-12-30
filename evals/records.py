@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 from pathlib import Path
 from typing import TypeVar
 
@@ -44,9 +45,19 @@ class Record(Frozen):
     brief: Brief | None
 
 
+class Made(StrEnum):
+    FULLY = "fully"
+    PARTLY = "partly"
+    NO = "no"
+
+    @property
+    def credit(self) -> float:
+        return {Made.FULLY: 1.0, Made.PARTLY: 0.5, Made.NO: 0.0}[self]
+
+
 class PointGrade(Frozen):
-    covered: bool
-    quote: str = ""
+    made: Made
+    quotes: tuple[str, ...] = ()
 
 
 class FactGrade(Frozen):

@@ -1,0 +1,74 @@
+{
+  "job": {
+    "case": "admin-audit-log",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "0242ef27046970fc357b211581875655268e0968c28a8e7150d6dd012352c442",
+  "points": [
+    {
+      "made": "partly",
+      "quotes": [
+        "What details (e.g., admin ID, timestamp, action type, payload) must be included in each audit record?"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "- **Proposal:** Verify that every admin route invocation records a corresponding audit log entry.",
+        "- **Proposal:** Verify that audit log entries cannot be modified or deleted."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "Admin routes define endpoints for suspending users, changing passwords, and deleting teams.",
+      "supported": true
+    },
+    {
+      "text": "Admin CLI defines a command for granting team credit.",
+      "supported": true
+    },
+    {
+      "text": "Admin impersonate function allows an admin to see the product as a customer.",
+      "supported": true
+    },
+    {
+      "text": "Admin routes are defined in src/admin/routes.ts handling user suspensions, password resets, and team removals.",
+      "supported": true
+    },
+    {
+      "text": "The admin CLI script handles administrative commands such as granting credit.",
+      "supported": true
+    },
+    {
+      "text": "Admin impersonation is handled via the impersonate function in src/admin/impersonate.ts.",
+      "supported": true
+    },
+    {
+      "text": "The database client is shared across the app and scripts using DATABASE_URL with read and write permissions to every table.",
+      "supported": true
+    }
+  ]
+}

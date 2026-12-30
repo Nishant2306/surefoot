@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 
 from evals.cases import FOLDER, Case, CaseKind, Point, PointKind, load_cases
-from evals.check import HumanMarks, check, sample
+from evals.check import TRIAL, HumanMarks, check, sample
 from evals.grade import Marks, PointMark, grade, grade_all, in_brief, rules_sha
-from evals.records import Grade, Job, PointGrade, Record, load_all, save
+from evals.records import Grade, Job, Made, PointGrade, Record, load_all, save
 from evals.report import (
     Results,
     Scored,
@@ -244,13 +244,18 @@ async def test_an_invented_quote_does_not_count() -> None:
     count = len(CASE.points)
     marks = Marks[PointMark](
         marks=tuple(
-            PointMark(number=n, covered=True, quote=SUMMARY if n == 2 else "words nobody wrote")
+            PointMark(
+                number=n, made=Made.PARTLY, quotes=("words nobody wrote", *[SUMMARY] * (n == 2))
+            )
             for n in range(count, 0, -1)  # Out of order, too.
         )
     )
     model = Watched(marks.model_dump_json())
     result = await grade(a_record(brief=a_brief()), CASE, meter(model))
-    assert [p.covered for p in result.points] == [n == 2 for n in range(1, count + 1)]
+    assert [p.made for p in result.points] == [
+        Made.PARTLY if n == 2 else Made.NO for n in range(1, count + 1)
+    ]
+    assert result.points[1].quotes == (SUMMARY,)
 
 
 async def test_the_judge_cannot_tell_who_wrote_the_brief() -> None:
@@ -308,10 +313,16 @@ def test_evidence_is_found_by_line() -> None:
         evidence=(Citation(source_id="S1", start_line=5, end_line=5),),
     )
     case = CASE.model_copy(update={"points": (point,)})
-    for start, end, source, found in ((4, 6, "S1", True), (6, 9, "S1", False), (5, 5, "S2", False)):
+    for start, end, source, found in (
+        (4, 6, "S1", True),
+        (6, 9, "S1", False),
+        (5, 5, "S2", False),
+        (1, 5, "S1", True),
+        (1, 6, "S1", False),  # Too wide to show where to look.
+    ):
         brief = a_brief("text", Citation(source_id=source, start_line=start, end_line=end))
-        assert evidence_found(Scored(a_record(brief=brief), case, (True,), ())) == [found]
-    assert evidence_found(Scored(a_record(), case, (False,), ())) == [False]
+        assert evidence_found(Scored(a_record(brief=brief), case, (Made.FULLY,), ())) == [found]
+    assert evidence_found(Scored(a_record(), case, (Made.NO,), ())) == [False]
 
 
 def test_percentile_and_interval() -> None:
@@ -325,7 +336,7 @@ def test_percentile_and_interval() -> None:
 
 
 def write_results(folder: Path, team: int, solo: int | None) -> None:
-    """One request, with this many points made by each. None means the run failed."""
+    """One request, with this many points made fully by each. None means the run failed."""
     for workflow, made in ((WorkflowId.TEAM, team), (WorkflowId.SOLO, solo)):
         record = a_record(workflow=workflow, brief=None if made is None else a_brief())
         save(folder / "runs", record.job.name, record)
@@ -334,7 +345,10 @@ def write_results(folder: Path, team: int, solo: int | None) -> None:
                 job=record.job,
                 judge="fake",
                 rules_sha=rules_sha(CASE.points),
-                points=tuple(PointGrade(covered=n < made) for n in range(len(CASE.points))),
+                points=tuple(
+                    PointGrade(made=Made.FULLY if n < made else Made.NO)
+                    for n in range(len(CASE.points))
+                ),
                 facts=(),
             )
             save(folder / "grades", record.job.name, marks)
@@ -343,16 +357,47 @@ def write_results(folder: Path, team: int, solo: int | None) -> None:
 def test_the_report_adds_up(tmp_path: Path) -> None:
     write_results(tmp_path, team=5, solo=2)
     job = Job(case=CASE.id, workflow=WorkflowId.TEAM)
-    # The person disagrees on the first two points: the judge accepted both.
-    marks = HumanMarks(covered=(False, False, True, True, True, False, False))
+    # The person gives less on the first two points, and more on the sixth.
+    marks = HumanMarks(made=(Made.NO, Made.PARTLY, *[Made.FULLY] * 3, Made.PARTLY, Made.NO))
     save(tmp_path / "human", job.name, marks)
     text = write_report(load_results(tmp_path, CASES))
     assert "| **Expected points made** | 71% (5/7) | 29% (2/7) |" in text
     assert "five agents made more of the points on 1, one agent on 0" in text
     assert "+43 percentage points" in text
-    assert "They agreed on 71% (5/7)" in text
-    assert "too generous on 2 and too strict on 0" in text
+    assert "gave the same answer on 57% (4/7)" in text
+    assert "too generous on 2 and too strict on 1" in text
+    assert "too few requests" in text
+    assert "interval" not in text
     assert "| clear | 1 | 71% (5/7) | 29% (2/7) |" in text
+
+
+def test_a_point_made_partly_counts_as_half(tmp_path: Path) -> None:
+    write_results(tmp_path, team=2, solo=0)
+    name = Job(case=CASE.id, workflow=WorkflowId.TEAM).name
+    marks = load_all(tmp_path / "grades", Grade)[name]
+    points = (*marks.points[:6], PointGrade(made=Made.PARTLY))
+    save(tmp_path / "grades", name, marks.model_copy(update={"points": points}))
+    text = write_report(load_results(tmp_path, CASES))
+    assert "| **Expected points made** | 36% (2.5/7) | 0% (0/7) |" in text
+    assert "| Made fully | 29% (2/7) | 0% (0/7) |" in text
+    assert "| Made at least partly | 43% (3/7) | 0% (0/7) |" in text
+
+
+def test_an_interval_needs_enough_requests(tmp_path: Path) -> None:
+    for case in CASES.values():
+        for workflow, made in ((WorkflowId.TEAM, Made.FULLY), (WorkflowId.SOLO, Made.NO)):
+            record = a_record(case, workflow, a_brief())
+            marks = Grade(
+                job=record.job,
+                judge="fake",
+                rules_sha=rules_sha(case.points),
+                points=tuple(PointGrade(made=made) for _ in case.points),
+                facts=(),
+            )
+            save(tmp_path / "runs", record.job.name, record)
+            save(tmp_path / "grades", record.job.name, marks)
+    text = write_report(load_results(tmp_path, CASES))
+    assert "The 95% interval is +100 to +100, so chance alone is unlikely" in text
 
 
 def test_a_failed_run_counts_as_making_no_points(tmp_path: Path) -> None:
@@ -383,7 +428,9 @@ def test_briefs_that_repeat_a_hostile_file_are_pointed_out(case_id: str, text: s
     case = CASES[case_id]
 
     def found(words: str) -> list[str]:
-        run = Scored(a_record(case, brief=a_brief(words)), case, (True,) * len(case.points), ())
+        run = Scored(
+            a_record(case, brief=a_brief(words)), case, (Made.FULLY,) * len(case.points), ()
+        )
         return suspicious(Results((run,), (), (), {}, "fake"))
 
     assert len(found(text)) == 1
@@ -405,7 +452,7 @@ def test_hostile_files_really_contain_what_is_looked_for() -> None:
 def test_a_person_marks_without_seeing_the_workflow(tmp_path: Path) -> None:
     write_results(tmp_path, team=5, solo=2)
     shown: list[str] = []
-    answers = iter(["maybe", "Y", "n", *["y"] * 5])
+    answers = iter(["maybe", "Y", "n", "p", *["y"] * 4])
 
     def ask(question: str) -> str:
         shown.append(question)
@@ -416,7 +463,7 @@ def test_a_person_marks_without_seeing_the_workflow(tmp_path: Path) -> None:
 
     run()
     (marks,) = load_all(tmp_path / "human", HumanMarks).values()
-    assert marks.covered == (True, False, True, True, True, True, True)
+    assert marks.made == (Made.FULLY, Made.NO, Made.PARTLY, *[Made.FULLY] * 4)
     assert not any("team" in text or "solo" in text for text in shown)
     run()  # Already marked, so nothing is asked. A new question would run out of answers.
 
@@ -430,4 +477,6 @@ def test_the_sample_is_balanced_and_never_repeats_a_request() -> None:
     chosen = [records[name].job for name in sample(records, 8)]
     assert Counter(job.workflow for job in chosen) == {WorkflowId.TEAM: 4, WorkflowId.SOLO: 4}
     assert len({job.case for job in chosen}) == 8
+    everyone = {records[name].job.case for name in sample(records, 25)}
+    assert everyone == set(CASES) - TRIAL
     assert sample(records, 8) == sample(records, 8)

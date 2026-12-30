@@ -10,18 +10,22 @@ from surefoot.state import Frozen
 from surefoot.workflow.render import render_brief
 
 from .cases import Case, PointKind
-from .records import Record, load_all, save
+from .records import Made, Record, load_all, save
 
 
 class HumanMarks(Frozen):
-    covered: tuple[bool, ...]
+    made: tuple[Made, ...]
+
+
+# The judge's instructions were corrected on these, so agreement on them proves little.
+TRIAL = frozenset({"admin-audit-log", "archive-projects"})
 
 
 def sample(records: Mapping[str, Record], size: int) -> list[str]:
     """The same number of briefs from each workflow, each for another request, mixed up."""
     chooser = random.Random("surefoot")
     ready = {n: r for n, r in records.items() if r.brief is not None and r.job.kill is None}
-    cases = sorted({r.job.case for r in ready.values()})
+    cases = sorted({r.job.case for r in ready.values()} - TRIAL)
     chooser.shuffle(cases)
     chosen: list[str] = []
     for number, case in enumerate(cases):
@@ -50,16 +54,18 @@ def check(
         assert record.brief is not None
         say(f"\n{'=' * 80}\nBrief {number} of {len(names)}\n")
         say(render_brief(record.brief, case.snapshot))
-        say("Does the brief make each point? Answer y or n.\n")
-        covered = []
+        say("Does the brief make each point?")
+        say("y: fully, in any words. p: the main idea, but an important part is missing. n: no.\n")
+        made = []
         for point in case.points:
             note = "Says it is unknown, or asks: " if point.kind is PointKind.UNKNOWN else ""
-            covered.append(_yes(f"{note}{point.text} [y/n] ", ask))
-        save(folder, name, HumanMarks(covered=tuple(covered)))
+            made.append(_answer(f"{note}{point.text} [y/p/n] ", ask))
+        save(folder, name, HumanMarks(made=tuple(made)))
     say("All done. Thank you.")
 
 
-def _yes(question: str, ask: Callable[[str], str]) -> bool:
-    while (answer := ask(question).strip().lower()) not in ("y", "n"):
+def _answer(question: str, ask: Callable[[str], str]) -> Made:
+    answers = {"y": Made.FULLY, "p": Made.PARTLY, "n": Made.NO}
+    while (answer := ask(question).strip().lower()) not in answers:
         pass
-    return answer == "y"
+    return answers[answer]

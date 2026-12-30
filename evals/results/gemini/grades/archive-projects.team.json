@@ -1,0 +1,87 @@
+{
+  "job": {
+    "case": "archive-projects",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "8be3be1e82d9fa4ab6928b137b9936a529568b02b9730442996a6ea688688bbb",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Replace permanent project deletion with archiving so that projects disappear everywhere but can be restored by an admin.",
+        "add a restore action accessible only to admins."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Project has a destroy dependent association with tasks in app/models/project.rb. (app/models/project.rb:3)",
+        "Replace permanent project deletion with archiving so that projects disappear everywhere but can be restored by an admin.",
+        "Replace the destroy action in ProjectsController with an archive action that sets an archived flag or timestamp instead of deleting the record"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The SearchController queries current_team.projects to find projects matching a search query.",
+        "Add a default scope or custom scope to exclude archived projects from normal team project queries, index actions, and search results."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The WeeklyDigestJob iterates over all Project records using find_each.",
+        "Update background jobs like WeeklyDigestJob to exclude archived projects."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Whether billing should continue to charge for archived projects or exclude them is not specified."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Add unit and controller tests to verify that archiving a project hides it from normal queries and search results.",
+        "Add authorization tests to ensure that only admins can restore archived projects."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The Project model inherits from ApplicationRecord and has a belongs_to association with team and a has_many association with tasks.",
+      "supported": true
+    },
+    {
+      "text": "Project has a destroy dependent association with tasks in app/models/project.rb.",
+      "supported": true
+    },
+    {
+      "text": "The ProjectsController currently destroys projects via a destroy action and redirects to projects_path.",
+      "supported": true
+    },
+    {
+      "text": "ProjectsController index queries all current team projects in app/controllers/projects_controller.rb.",
+      "supported": false
+    },
+    {
+      "text": "The SearchController queries current_team.projects to find projects matching a search query.",
+      "supported": true
+    },
+    {
+      "text": "The WeeklyDigestJob iterates over all Project records using find_each.",
+      "supported": true
+    },
+    {
+      "text": "The Billing class counts all projects of a team to calculate the monthly total.",
+      "supported": true
+    }
+  ]
+}

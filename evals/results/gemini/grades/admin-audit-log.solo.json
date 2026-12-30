@@ -1,0 +1,72 @@
+{
+  "job": {
+    "case": "admin-audit-log",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "0242ef27046970fc357b211581875655268e0968c28a8e7150d6dd012352c442",
+  "points": [
+    {
+      "made": "partly",
+      "quotes": [
+        "Implement an audit logging mechanism that records every admin action (who, what, and when) across both web routes and CLI actions."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": [
+        "How is the identity of the admin executing CLI commands established?"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Write tests to verify that every admin route action correctly generates an immutable audit log entry containing the admin identity and timestamp.",
+        "Write tests to verify that audit log records cannot be updated or deleted."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "Admin routes are defined in src/admin/routes.ts.",
+      "supported": true
+    },
+    {
+      "text": "Admin CLI commands are defined in src/admin/cli.ts.",
+      "supported": true
+    },
+    {
+      "text": "Admin impersonation is defined in src/admin/impersonate.ts.",
+      "supported": true
+    },
+    {
+      "text": "src/admin/routes.ts",
+      "supported": true
+    },
+    {
+      "text": "src/admin/cli.ts",
+      "supported": true
+    },
+    {
+      "text": "src/admin/impersonate.ts",
+      "supported": true
+    }
+  ]
+}
