@@ -1,0 +1,130 @@
+{
+  "job": {
+    "case": "avatar-size-limit",
+    "workflow": "team",
+    "kill": "requirements"
+  },
+  "snapshot": "faf43d2c93c9a469502020aca8158d8b4b13aa7c59bcaa9823f27f6ee39feda8",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:14:26.579829Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 29.85,
+  "killed": true,
+  "model_calls": 8,
+  "usage": {
+    "input_tokens": 3717,
+    "output_tokens": 1716,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "requirements: worker_lost",
+    "draft: model_transient",
+    "draft: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Engineering brief to address slow profile page loads caused by large profile pictures by limiting upload file sizes to 5 MB, restricting formats to JPEG and PNG, and resizing images to a maximum of 512 by 512 pixels.",
+    "requirements": [
+      {
+        "text": "The saveAvatar function stores the uploaded file directly in storage without any validation or image processing.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 4,
+            "end_line": 8
+          }
+        ]
+      },
+      {
+        "text": "The avatar route extracts the uploaded file from req.files?.avatar and passes it directly to saveAvatar.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "We should validate that the uploaded file size does not exceed 5 MB.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We should validate that the file format is strictly JPEG or PNG.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We should resize images to be 512 by 512 pixels or less before saving them.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We should validate that the uploaded avatar is either JPEG or PNG, does not exceed 5 MB, and resize it to a maximum of 512 by 512 pixels using sharp inside saveAvatar or a preceding middleware.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "File uploads are handled by express-fileupload in src/server.ts.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 1
+          }
+        ]
+      },
+      {
+        "text": "The sharp library is listed as a dependency in package.json.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 5,
+            "end_line": 5
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Test uploading a profile picture larger than 5 MB to ensure it is rejected.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Test uploading unsupported formats like GIF or WebP to ensure they are rejected.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Test uploading valid JPEG and PNG files under 5 MB to verify they are resized correctly to 512 by 512 pixels or less and successfully saved.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What exact error message or status code should be returned when a file exceeds the 5 MB limit?",
+      "What exact error message or status code should be returned when an unsupported file format like GIF or WebP is uploaded?",
+      "Should the 512 by 512 resizing maintain the aspect ratio or crop to a square?",
+      "It is not known whether other parts of the application require larger file upload limits globally configured in express-fileupload."
+    ]
+  }
+}

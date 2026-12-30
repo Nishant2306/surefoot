@@ -1,0 +1,131 @@
+{
+  "job": {
+    "case": "better-notifications",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "c02f6a9bbeeab80f1e403c6d26598a3808ad4ceb78f641ece8f1055928a12daf",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:51:43.715233Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 5.8,
+  "killed": false,
+  "model_calls": 2,
+  "usage": {
+    "input_tokens": 1967,
+    "output_tokens": 828,
+    "reported_calls": 2
+  },
+  "failed_attempts": [],
+  "approved_first": true,
+  "brief": {
+    "summary": "Users report receiving too many notifications, leading them to miss important ones. Feedback indicates issues such as receiving emails for one's own comments, wanting to disable status change notifications, and missing security alerts due to notification noise.",
+    "requirements": [
+      {
+        "text": "The notify function currently sends an email and push notification for every notification call without checking user preferences or filtering out self-actions.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "The available notification kinds are mention, assigned, comment, status_changed, file_added, and security_alert.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "Task events trigger notifications to all task followers.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 10
+          }
+        ]
+      },
+      {
+        "text": "Feedback shows 41 people get emails for their own comments, 26 want to turn off status changes, and 9 missed security alerts due to noise.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Prevent sending notifications or emails to users when they perform an action themselves (such as commenting on their own task).",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Implement user notification preferences allowing users to turn off specific notification kinds like status changes.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The notification dispatch function in src/notify/index.ts.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "The task event handlers in src/tasks/events.ts.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 10
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Verify that users do not receive notifications or emails when triggering comments or actions themselves.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify that users can disable specific notification kinds such as status changes and no longer receive them.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "How should user notification preferences be stored and retrieved?",
+      "Should security alerts bypass certain user preference restrictions to ensure they are never missed?"
+    ]
+  }
+}

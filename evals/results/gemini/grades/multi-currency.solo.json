@@ -1,0 +1,88 @@
+{
+  "job": {
+    "case": "multi-currency",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "430912ab79b9aecf86b842036171cce2a5b04010b2650cf0c688ca94179d6782",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "without automated currency conversion, allowing prices to be set by hand for each currency.",
+        "Update product data structures and catalog to support manual price setting in multiple currencies (USD, JPY, EUR)."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "How should zero-decimal currencies like Japanese Yen (JPY) handle fractional units or cents?"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Product interface currently defines priceCents as US dollars (`src/catalog/product.ts:1-5`)",
+        "Update product data structures and catalog to support manual price setting in multiple currencies (USD, JPY, EUR)."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "How should zero-decimal currencies like Japanese Yen (JPY) handle fractional units or cents?",
+        "Add unit tests verifying correct formatting and calculations for products priced in Japanese Yen and Euros."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "Product interface currently defines priceCents as US dollars",
+      "supported": true
+    },
+    {
+      "text": "Format price function currently assumes US dollars and uses a dollar sign prefix",
+      "supported": true
+    },
+    {
+      "text": "Customer interface includes a country ISO code property",
+      "supported": true
+    },
+    {
+      "text": "src/catalog/product.ts defines Product interface",
+      "supported": true
+    },
+    {
+      "text": "src/catalog/format.ts formats prices",
+      "supported": true
+    },
+    {
+      "text": "src/cart/total.ts calculates cart totals",
+      "supported": true
+    },
+    {
+      "text": "src/checkout/pay.ts handles stripe charges",
+      "supported": true
+    },
+    {
+      "text": "src/emails/receipt.ts formats receipt text",
+      "supported": true
+    },
+    {
+      "text": "src/customers/customer.ts defines Customer interface",
+      "supported": true
+    }
+  ]
+}

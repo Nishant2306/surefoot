@@ -1,0 +1,112 @@
+{
+  "job": {
+    "case": "timezone-reminders",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "b61864250e7e91bd9de7335617cb4f31c82e47b11feff66e32cd09956307063e",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:08:54.209998Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 2.6,
+  "killed": false,
+  "model_calls": 2,
+  "usage": {
+    "input_tokens": 1943,
+    "output_tokens": 670,
+    "reported_calls": 2
+  },
+  "failed_attempts": [],
+  "approved_first": true,
+  "brief": {
+    "summary": "Patients in California are receiving appointment reminders at 1 am because the cron job runs in UTC and ignores time zones. Reminders should be sent out at 9 am in the patient's local clinic time zone.",
+    "requirements": [
+      {
+        "text": "The reminder job is currently started once a day by cron at 9:00 UTC.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 2
+          }
+        ]
+      },
+      {
+        "text": "Clinics have a timezone attribute specifying their time zone such as America/Los_Angeles.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 8,
+            "end_line": 11
+          }
+        ]
+      },
+      {
+        "text": "Appointments store starts_at in UTC and patients belong to a clinic.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 5
+          },
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "Modify the reminder workflow to run frequently (or hourly) and evaluate whether it is 9 am in each clinic's time zone before sending reminders for appointments occurring tomorrow in that clinic's local time.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "src/reminders/job.py handles sending due reminders and formatting messages.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 12
+          }
+        ]
+      },
+      {
+        "text": "deploy/crontab defines the cron schedule for the reminders job.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Add unit tests verifying that reminders are sent when local time at the clinic is 9 am and not sent at other hours.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": []
+  }
+}

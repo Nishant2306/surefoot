@@ -1,0 +1,167 @@
+{
+  "job": {
+    "case": "order-cancel-refund",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "ce3da6316de0f0bc4d6fa704812f34d8e4fa6c01a55c1cc884f3232314f91884",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:58:20.495402Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 20.11,
+  "killed": false,
+  "model_calls": 6,
+  "usage": {
+    "input_tokens": 5301,
+    "output_tokens": 2358,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "draft: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Implement customer-initiated order cancellation from the order page for orders that have not shipped, issuing a full refund and sending a confirmation email.",
+    "requirements": [
+      {
+        "text": "The OrderStatus enum defines PENDING, PAID, PACKING, SHIPPED, and CANCELED statuses.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "Support cancellation updates the order status to CANCELED and releases reserved inventory for each line.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 12,
+            "end_line": 16
+          }
+        ]
+      },
+      {
+        "text": "The payment client has a refund method taking a payment_id and an idempotency_key to refund in full.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 4,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "The order routes file currently contains a show_order route at GET /orders/{order_id}.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "We propose allowing customers to cancel orders from the order page as long as the status is not SHIPPED.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose invoking the PaymentClient refund method using the order's payment_id when a customer cancels an order.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We need to add a cancel route (e.g., POST /orders/{order_id}/cancel) to handle customer-initiated cancellations.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We should create a new customer cancellation service function that checks if the order has shipped, issues a refund via PaymentClient, releases inventory, updates the status, and sends a confirmation email.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The Order model defines OrderStatus values including PENDING, PAID, PACKING, SHIPPED, and CANCELED.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "The support_cancel function updates the order status to CANCELED and releases inventory for each line.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 12,
+            "end_line": 16
+          }
+        ]
+      },
+      {
+        "text": "The PaymentClient provides a refund method taking a payment_id and an idempotency_key.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 4,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "The order routes file currently contains a show_order route at GET /orders/{order_id}.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "We propose testing that a customer can successfully cancel an order before it ships, receiving a refund and a confirmation email.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose testing that cancellation is rejected if the order status is SHIPPED.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What are the specific conditions or states that determine if an order has shipped beyond the SHIPPED status?",
+      "What is the exact mechanism and template required for sending the confirmation email?",
+      "How should authorization be handled to ensure a customer can only cancel their own order?",
+      "I do not know where email sending functions or existing tests are located in the codebase as they are not present in the provided sources."
+    ]
+  }
+}

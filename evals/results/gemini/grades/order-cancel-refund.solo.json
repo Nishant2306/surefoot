@@ -1,0 +1,80 @@
+{
+  "job": {
+    "case": "order-cancel-refund",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "894f914e5e8d0acc9f781b40c6a3335d03e59ef462eadfda16e8e8dcd4133497",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Validate that the order has not shipped before allowing cancellation (i.e., status is not SHIPPED).",
+        "Verify that attempting to cancel a shipped order is rejected."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "PaymentClient provides a refund method taking a payment_id and an idempotency_key.",
+        "Trigger a payment refund using PaymentClient and send a confirmation email upon successful cancellation."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "There is a support_cancel function that updates order status to CANCELED and releases inventory lines.",
+        "Verify that canceling an order triggers the payment refund and releases reserved stock inventory."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Which order statuses precisely allow cancellation (e.g., PENDING, PAID, PACKING)?"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "Orders can have statuses PENDING, PAID, PACKING, SHIPPED, or CANCELED.",
+      "supported": true
+    },
+    {
+      "text": "There is a support_cancel function that updates order status to CANCELED and releases inventory lines.",
+      "supported": true
+    },
+    {
+      "text": "PaymentClient provides a refund method taking a payment_id and an idempotency_key.",
+      "supported": true
+    },
+    {
+      "text": "src/orders/models.py defines OrderStatus and Order models.",
+      "supported": true
+    },
+    {
+      "text": "src/orders/service.py contains order placement and support cancellation logic.",
+      "supported": true
+    },
+    {
+      "text": "src/orders/routes.py handles order viewing routes for customers.",
+      "supported": true
+    },
+    {
+      "text": "src/payments/client.py provides payment refund functionality.",
+      "supported": true
+    }
+  ]
+}

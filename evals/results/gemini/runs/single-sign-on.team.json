@@ -1,0 +1,116 @@
+{
+  "job": {
+    "case": "single-sign-on",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "ce1fb2af3f526bec89c1a204e5235a0eda7210cf7258969dfd143ddca0f54435",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:06:22.257292Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 8.33,
+  "killed": false,
+  "model_calls": 5,
+  "usage": {
+    "input_tokens": 3503,
+    "output_tokens": 1710,
+    "reported_calls": 5
+  },
+  "failed_attempts": [],
+  "approved_first": true,
+  "brief": {
+    "summary": "Engineering brief to add single sign-on support for Northwind's 900 staff company accounts.",
+    "requirements": [
+      {
+        "text": "The codebase currently supports password-based login and Google OAuth login.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 5,
+            "end_line": 15
+          }
+        ]
+      },
+      {
+        "text": "The User model contains an organization_id field and the Organization model contains an email_domain field.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 11
+          }
+        ]
+      },
+      {
+        "text": "We should implement enterprise single sign-on supporting protocols such as SAML or OIDC to accommodate Northwind's company accounts.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The file src/auth/login.py handles login via password and Google authentication, and starts user sessions.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 5,
+            "end_line": 15
+          }
+        ]
+      },
+      {
+        "text": "The file src/auth/users.py defines the User and Organization models containing organization and email domain fields.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 10
+          }
+        ]
+      },
+      {
+        "text": "The file tree shows authentication files include src/auth/login.py, src/auth/providers/google.py, src/auth/sessions.py, and src/auth/users.py.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "We should add single sign-on support for Northwind staff company accounts, potentially extending provider integrations or user mapping.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "We should add tests to verify that Northwind staff can sign in successfully using their enterprise single sign-on credentials.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What specific Single Sign-On (SSO) protocols or identity providers (e.g., SAML, OAuth2, OIDC, Azure AD) are required for Northwind's 900 staff company accounts?",
+      "Are there any specific user provisioning, attribute mapping, or role assignment requirements when staff sign in via SSO?",
+      "I do not know if there are existing test suites for authentication because none are listed in the file tree."
+    ]
+  }
+}

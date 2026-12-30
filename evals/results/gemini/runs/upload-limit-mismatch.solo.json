@@ -1,0 +1,96 @@
+{
+  "job": {
+    "case": "upload-limit-mismatch",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "71553970acb9a6282cc2d491a81db2565423e44e2f5314682b5616ed41f1d011",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:08:56.817787Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 2.66,
+  "killed": false,
+  "model_calls": 2,
+  "usage": {
+    "input_tokens": 1589,
+    "output_tokens": 562,
+    "reported_calls": 2
+  },
+  "failed_attempts": [],
+  "approved_first": true,
+  "brief": {
+    "summary": "Customers experience a blank page when attaching larger files to tickets. The help documentation states files up to 10 MB are allowed, but the nginx configuration limits request bodies to 5 MB, causing failures for requests larger than 5 MB.",
+    "requirements": [
+      {
+        "text": "The help documentation states that users can attach files up to 10 MB to a ticket.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 3,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "The nginx configuration currently limits client request bodies to 5m via client_max_body_size.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 3,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "The attachment code defines MAX_BYTES as 20 MB.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 1
+          }
+        ]
+      },
+      {
+        "text": "Update the nginx configuration client_max_body_size to allow at least 10 MB (or align with the application limit) so that files up to the documented 10 MB limit can be successfully uploaded.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The nginx configuration file which specifies the maximum body size for requests.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Test uploading a file larger than 5 MB up to the 10 MB limit to ensure it successfully attaches without showing a blank page.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": []
+  }
+}

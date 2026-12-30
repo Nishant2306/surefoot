@@ -1,0 +1,115 @@
+{
+  "job": {
+    "case": "timezone-reminders",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "b61864250e7e91bd9de7335617cb4f31c82e47b11feff66e32cd09956307063e",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:07:54.195211Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 19.62,
+  "killed": false,
+  "model_calls": 8,
+  "usage": {
+    "input_tokens": 6723,
+    "output_tokens": 2324,
+    "reported_calls": 7
+  },
+  "failed_attempts": [
+    "draft: model_transient"
+  ],
+  "approved_first": false,
+  "brief": {
+    "summary": "Engineering brief to update appointment reminders so they are dispatched at 9 am in the patient's own time zone rather than globally at a fixed UTC time.",
+    "requirements": [
+      {
+        "text": "The reminder job currently iterates over all appointments on the target day without checking time zones and runs once a day via cron.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 8
+          }
+        ]
+      },
+      {
+        "text": "Patient records are linked to a clinic ID, and clinics have a timezone string attribute.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 11
+          }
+        ]
+      },
+      {
+        "text": "The crontab file schedules reminder jobs to run at a specific time in UTC.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 2
+          }
+        ]
+      },
+      {
+        "text": "The job module triggers sending reminders once a day via cron but does not account for patient time zones.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "Reminders must be dispatched at 9 am in the patient's own time zone instead of being sent indiscriminately at the cron job execution time.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "The scheduling and cron execution frequency should be adjusted to run frequently enough (or hourly) to capture 9 am local times across different patient time zones.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We should update the reminder job and scheduling to evaluate reminder times relative to the patient's local time zone.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The reminder job module and crontab scheduling configuration.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Test dispatching reminders across various time zones to ensure they trigger at 9 am local time.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "It is unknown how frequently the reminder job is currently scheduled to run by cron beyond the docstring stating once a day."
+    ]
+  }
+}

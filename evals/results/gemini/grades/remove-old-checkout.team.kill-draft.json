@@ -1,0 +1,100 @@
+{
+  "job": {
+    "case": "remove-old-checkout",
+    "workflow": "team",
+    "kill": "draft"
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "a1f562be556702c157191f452467ac519fffa3572aeafe9d7947f780f35c946e",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "The new_checkout flag is defined in config/flags.yaml with a default of true and an exception for team-118 waiting for their invoice template.",
+        "It is unknown whether team-118 has received their invoice template or if removing the exception for team-118 will block them."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "src/checkout/new.py imports add_tax from .old.",
+        "**Proposal:** We should handle the old_checkout usage in src/mobile/api.py and the add_tax dependency in src/checkout/new.py when removing src/checkout/old.py."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "src/mobile/api.py imports and calls old_checkout directly."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "**Proposal:** Remove the new_checkout flag definition from config/flags.yaml."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Tests currently parametrize the new_checkout flag to test both True and False states.",
+        "**Proposal:** Update the test suite in tests/test_checkout.py to remove the flag parametrization since the flag is being removed."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "It is unknown whether mobile app versions before 5.0 still require old_checkout as referenced in src/mobile/api.py."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The checkout function currently checks the new_checkout feature flag to route execution between new_checkout and old_checkout.",
+      "supported": true
+    },
+    {
+      "text": "The new_checkout flag is defined in config/flags.yaml with a default of true and an exception for team-118 waiting for their invoice template.",
+      "supported": true
+    },
+    {
+      "text": "Tests currently parametrize the new_checkout flag to test both True and False states.",
+      "supported": true
+    },
+    {
+      "text": "src/checkout/old.py contains the implementation of old_checkout and add_tax.",
+      "supported": true
+    },
+    {
+      "text": "src/mobile/api.py imports and calls old_checkout directly.",
+      "supported": true
+    },
+    {
+      "text": "src/checkout/new.py imports add_tax from .old.",
+      "supported": true
+    },
+    {
+      "text": "src/checkout/index.py contains the conditional checkout logic based on the feature flag.",
+      "supported": true
+    },
+    {
+      "text": "src/checkout/old.py houses the old checkout code.",
+      "supported": true
+    },
+    {
+      "text": "config/flags.yaml defines the new_checkout flag configuration.",
+      "supported": true
+    },
+    {
+      "text": "tests/test_checkout.py contains the checkout tests with flag parametrization.",
+      "supported": true
+    },
+    {
+      "text": "src/mobile/api.py imports and calls old_checkout directly.",
+      "supported": true
+    },
+    {
+      "text": "src/checkout/new.py imports add_tax from .old.",
+      "supported": true
+    }
+  ]
+}

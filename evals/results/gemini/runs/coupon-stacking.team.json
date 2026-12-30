@@ -1,0 +1,121 @@
+{
+  "job": {
+    "case": "coupon-stacking",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "d47efdad20f209571663d3e2143f59bfa8aa117e0c48bf782e5587ac927baf47",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:52:58.156889Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 13.62,
+  "killed": false,
+  "model_calls": 5,
+  "usage": {
+    "input_tokens": 3260,
+    "output_tokens": 1732,
+    "reported_calls": 5
+  },
+  "failed_attempts": [],
+  "approved_first": true,
+  "brief": {
+    "summary": "Marketing requests support for applying up to two coupons on the same order, with the second coupon applying to the remaining total after the first. We need to update the order models, coupon application logic, documentation, and tests.",
+    "requirements": [
+      {
+        "text": "The existing coupon application function only accepts a single coupon argument.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 8,
+            "end_line": 8
+          }
+        ]
+      },
+      {
+        "text": "Documentation explicitly states that only one coupon can be used for each order.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 3,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "We propose updating the order processing logic and coupon application function to accept a sequence of two coupons, applying the second coupon to the remaining total after the first coupon has been applied.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose updating the documentation in terms.md to reflect that up to two coupons are now permitted on an order.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The function apply in src/pricing/coupons.py handles coupon application to a single total_cents value.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 8,
+            "end_line": 11
+          }
+        ]
+      },
+      {
+        "text": "The Order model in src/orders/models.py stores a single coupon_code field.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "The test test_a_second_coupon_is_refused in tests/test_coupons.py currently tests and expects a second coupon to be refused.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "We propose updating src/pricing/coupons.py and src/orders/models.py to support applying multiple coupons sequentially.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "We propose updating tests/test_coupons.py to verify that a second coupon applies correctly to the remaining balance instead of being refused.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What are the precise business rules and constraints for applying multiple coupons to a single order beyond sequential application?",
+      "Are there specific restrictions on which coupon types can be stacked together, such as percentage-off versus fixed amount-cents?",
+      "We do not know if there are database schema migration files required to support multiple coupons on the Order model."
+    ]
+  }
+}

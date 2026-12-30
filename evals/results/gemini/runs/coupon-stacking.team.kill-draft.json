@@ -1,0 +1,109 @@
+{
+  "job": {
+    "case": "coupon-stacking",
+    "workflow": "team",
+    "kill": "draft"
+  },
+  "snapshot": "d47efdad20f209571663d3e2143f59bfa8aa117e0c48bf782e5587ac927baf47",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:16:26.587248Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 21.23,
+  "killed": true,
+  "model_calls": 7,
+  "usage": {
+    "input_tokens": 2773,
+    "output_tokens": 1380,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "requirements: model_transient",
+    "draft: worker_lost"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Engineering brief to allow customers to use up to two coupons on the same order, where the second coupon applies to the remaining total after the first.",
+    "requirements": [
+      {
+        "text": "Existing documentation explicitly states that only one coupon can be used for each order.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 3,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "The business rules and validation mechanisms for stacking multiple coupons need to be defined.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose updating the order model and pricing logic to support chaining multiple coupons sequentially.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The function apply in src/pricing/coupons.py handles single coupon application.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 8,
+            "end_line": 11
+          }
+        ]
+      },
+      {
+        "text": "The Order class in src/orders/models.py stores applied coupons using a single coupon_code field.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "The test test_a_second_coupon_is_refused in tests/test_coupons.py covers the refusal of a second coupon.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Update the existing test suite to assert that two valid coupons can be successfully applied sequentially, with the second coupon calculating its discount on the remaining total.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What are the precise business rules for combining two coupons on an order?",
+      "How should the system validate if two specific coupons can be stacked?",
+      "What happens to the calculation if the first coupon reduces the total to zero or negative?",
+      "We do not know how order.use is implemented outside of the provided snippet."
+    ]
+  }
+}

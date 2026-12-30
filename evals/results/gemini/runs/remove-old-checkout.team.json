@@ -1,0 +1,148 @@
+{
+  "job": {
+    "case": "remove-old-checkout",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "95fc700b7735214cc9d32fda38cd57497240a4f90ef185f22fb92faaf8fc4a63",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:03:55.337201Z",
+  "status": "needs_review",
+  "error": null,
+  "seconds": 27.65,
+  "killed": false,
+  "model_calls": 11,
+  "usage": {
+    "input_tokens": 8894,
+    "output_tokens": 3472,
+    "reported_calls": 7
+  },
+  "failed_attempts": [
+    "repository: model_transient",
+    "revise: model_transient",
+    "revise: model_transient",
+    "final_review: model_transient"
+  ],
+  "approved_first": false,
+  "brief": {
+    "summary": "Engineering brief to remove the new_checkout flag and old checkout code, updating mobile API endpoints and tests accordingly.",
+    "requirements": [
+      {
+        "text": "The new_checkout flag is defined in config/flags.yaml and has a default value of true.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 1,
+            "end_line": 2
+          }
+        ]
+      },
+      {
+        "text": "We propose removing the new_checkout flag from config/flags.yaml and simplifying src/checkout/index.py to directly call new_checkout.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose updating src/mobile/api.py to use the new checkout implementation instead of old_checkout.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose updating tests/test_checkout.py to remove the flag parametrization since the old checkout code is being removed.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The file src/checkout/index.py references flags.enabled(\"new_checkout\", user) and old_checkout.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 2,
+            "end_line": 2
+          },
+          {
+            "source_id": "S1",
+            "start_line": 6,
+            "end_line": 6
+          },
+          {
+            "source_id": "S1",
+            "start_line": 8,
+            "end_line": 8
+          }
+        ]
+      },
+      {
+        "text": "The file src/checkout/old.py contains the old checkout implementation including old_checkout and add_tax.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "The file src/mobile/api.py imports and uses old_checkout.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 1
+          },
+          {
+            "source_id": "S4",
+            "start_line": 7,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "The file config/flags.yaml defines the new_checkout flag configuration.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "The test file tests/test_checkout.py parametrizes the test over the new_checkout flag using True and False.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S6",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Update tests/test_checkout.py to remove flag parametrization and ensure tests validate the new checkout implementation exclusively.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": []
+  }
+}

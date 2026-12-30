@@ -1,0 +1,143 @@
+{
+  "job": {
+    "case": "order-status-rename",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "6d965e86591e5770a290c1e448c07d3860b9fbe803f27ccac15c2649a9925440",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:59:12.424840Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 18.11,
+  "killed": false,
+  "model_calls": 5,
+  "usage": {
+    "input_tokens": 3606,
+    "output_tokens": 2080,
+    "reported_calls": 5
+  },
+  "failed_attempts": [],
+  "approved_first": true,
+  "brief": {
+    "summary": "Engineering brief to rename the order status from 'done' to 'delivered' across the codebase and database with zero downtime, while handling API compatibility requirements.",
+    "requirements": [
+      {
+        "text": "The public Orders API documentation specifies that the order status can be 'done'.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 3,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "The public Orders API policy states that values within a version of the API are never changed or removed.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 5,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Deployments replace servers one at a time, causing old and new versions to run side by side for about ten minutes.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 3,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "We need to ensure zero downtime while renaming the order status from 'done' to 'delivered' everywhere.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose updating the schema constraint, queries, and application code to use 'delivered' instead of 'done' while carefully managing zero-downtime database migrations (e.g., adding 'delivered' to the CHECK constraint first, migrating data, updating application code, and removing 'done').",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The orders table in db/schema.sql has a status text column with a CHECK constraint containing 'done'.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "The open_orders index in db/schema.sql references the 'done' status.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 7,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "The file src/orders/deliver.go references the 'done' order status.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 5,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "The file src/reports/monthly.sql references the 'done' order status.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 3,
+            "end_line": 3
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Test rolling updates to verify zero-downtime database migrations and side-by-side execution of old and new application versions.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify database CHECK constraints and indexes function correctly with the new 'delivered' status.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What specific internal codebases, databases, user interfaces, or non-API documentation files contain references to the 'done' order status beyond docs/api.md?",
+      "How should the API handle backward compatibility for clients expecting 'done' given the policy that API values are never changed within a version?",
+      "Are there any other application source files, API contracts, or external tests outside the provided sources that reference the 'done' order status?"
+    ]
+  }
+}

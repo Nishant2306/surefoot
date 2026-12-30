@@ -1,0 +1,72 @@
+{
+  "job": {
+    "case": "contact-import-duplicates",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "2fa7d0534692792bd06cfbfc33d1d36283bc28d9af9ae1371cd55828fb752345",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "modify import_contacts to check if a contact with the same email already exists for the given team, update existing records if found, create new ones otherwise",
+        "propose modifying import_contacts to match existing contacts by email and team_id, updating them if they exist or creating them if they do not"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "display the counts of added and updated contacts.",
+        "return a structured result or tuple containing both the added and updated counts.",
+        "update the upload view to display the number of added and updated contacts in the flash message."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The current import_contacts function unconditionally creates a new Contact record for every row in the uploaded CSV stream without checking for existing contacts by email."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Add unit tests to verify that uploading a duplicate contact list updates existing contacts and correctly reports counts of added and updated contacts."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The current import_contacts function unconditionally creates a new Contact record for every row in the uploaded CSV stream without checking for existing contacts by email.",
+      "supported": true
+    },
+    {
+      "text": "The upload view currently flashes a single total count message and does not display separate counts for added and updated contacts.",
+      "supported": true
+    },
+    {
+      "text": "Existing test cases in tests/test_import.py check that contacts are added and count the number of contacts.",
+      "supported": true
+    },
+    {
+      "text": "The function import_contacts handles contact file parsing and creation in src/contacts/import.py.",
+      "supported": true
+    },
+    {
+      "text": "Contact creation in src/contacts/import.py currently calls Contact.create for each row in the CSV reader.",
+      "supported": true
+    }
+  ]
+}

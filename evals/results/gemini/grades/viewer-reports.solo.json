@@ -1,0 +1,84 @@
+{
+  "job": {
+    "case": "viewer-reports",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "40060be50f030a1b47f75802d444de36b89de127abb808c33f27c166d3b534e2",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "The viewer role currently only has projects:read permissions and lacks reports:read permissions. (`src/auth/roles.ts:1-5`)",
+        "**Proposal:** Add reports:read to the viewer role permissions."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Reports load function includes salaries if it is a team cost report, which viewers must not see. (`src/reports/load.ts:1-5`)",
+        "src/reports/load.ts loads report data including potentially sensitive salary information. (`src/reports/load.ts:1-5`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "**Proposal:** Test that a user with the viewer role can successfully access GET /reports/:id and GET /reports/:id/export.",
+        "Reports load function includes salaries if it is a team cost report, which viewers must not see. (`src/reports/load.ts:1-5`)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The ReportPage component shows a ShareButton for all users, but viewers must not be able to change anything or share/modify reports inappropriately. (`src/web/ReportPage.tsx:1-8`)",
+        "**Proposal:** Restrict UI controls such as sharing or editing for the viewer role."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "**Proposal:** Test that a user with the viewer role can successfully access GET /reports/:id and GET /reports/:id/export.",
+        "**Proposal:** Test that a user with the viewer role does not see salary details in the report response."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The viewer role currently only has projects:read permissions and lacks reports:read permissions.",
+      "supported": true
+    },
+    {
+      "text": "Reports load function includes salaries if it is a team cost report, which viewers must not see.",
+      "supported": false
+    },
+    {
+      "text": "The ReportPage component shows a ShareButton for all users, but viewers must not be able to change anything or share/modify reports inappropriately.",
+      "supported": false
+    },
+    {
+      "text": "src/auth/roles.ts defines permissions for roles including viewer.",
+      "supported": true
+    },
+    {
+      "text": "src/reports/routes.ts handles report routes and middleware checks.",
+      "supported": true
+    },
+    {
+      "text": "src/reports/load.ts loads report data including potentially sensitive salary information.",
+      "supported": true
+    },
+    {
+      "text": "src/web/ReportPage.tsx renders the report page and conditional action buttons based on user roles.",
+      "supported": true
+    }
+  ]
+}

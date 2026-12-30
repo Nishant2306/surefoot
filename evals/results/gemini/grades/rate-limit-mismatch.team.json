@@ -1,0 +1,64 @@
+{
+  "job": {
+    "case": "rate-limit-mismatch",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "996858d52031f1e63a29e5b89dc62b463e569033721de4ca36aab1e8bc4c659c",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "API clients exceeding the rate limit currently receive an unhandled 500 error due to RateLimitExceeded being uncaught in the limit middleware. We need to catch this exception and return a 429 status code with a Retry-After header, while ensuring the rate limit matches the documented value.",
+        "We propose adding an exception handler for RateLimitExceeded in src/api/app.py that returns a 429 status code and a Retry-After header."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Each API key is limited to 100 requests a minute, and the limit resets at the start of every minute. (docs/limits.md:3)",
+        "The rate limit is currently set to 60 requests per minute. (src/api/limiter.py:1)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "API clients exceeding the rate limit currently receive an unhandled 500 error due to RateLimitExceeded being uncaught in the limit middleware.",
+        "The limit middleware invokes limiter.check without catching RateLimitExceeded, leading to an unhandled exception resulting in a 500 error. (src/api/app.py:1-4)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Update existing tests in tests/test_limiter.py to verify 429 status code and Retry-After header when rate limits are exceeded."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "Each API key is limited to 100 requests a minute, and the limit resets at the start of every minute.",
+      "supported": true
+    },
+    {
+      "text": "The rate limit is currently set to 60 requests per minute.",
+      "supported": true
+    },
+    {
+      "text": "When the rate limit is exceeded, check raises RateLimitExceeded.",
+      "supported": true
+    },
+    {
+      "text": "The limit middleware invokes limiter.check without catching RateLimitExceeded, leading to an unhandled exception resulting in a 500 error.",
+      "supported": true
+    }
+  ]
+}

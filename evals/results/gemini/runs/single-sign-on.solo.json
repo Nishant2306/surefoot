@@ -1,0 +1,88 @@
+{
+  "job": {
+    "case": "single-sign-on",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "ce1fb2af3f526bec89c1a204e5235a0eda7210cf7258969dfd143ddca0f54435",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:06:39.148823Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 2.69,
+  "killed": false,
+  "model_calls": 2,
+  "usage": {
+    "input_tokens": 1521,
+    "output_tokens": 472,
+    "reported_calls": 2
+  },
+  "failed_attempts": [],
+  "approved_first": true,
+  "brief": {
+    "summary": "Northwind requires single sign-on (SSO) so their 900 staff can sign in with their company accounts, which is a condition for their contract renewal by the end of the quarter.",
+    "requirements": [
+      {
+        "text": "The existing authentication module supports password-based login and Google login.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 5,
+            "end_line": 15
+          }
+        ]
+      },
+      {
+        "text": "Implement enterprise single sign-on (SSO) authentication support for company accounts.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The authentication login functions are located in src/auth/login.py.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 15
+          }
+        ]
+      },
+      {
+        "text": "User and Organization models are defined in src/auth/users.py.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 10
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Add unit and integration tests covering the new SSO authentication flow.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "Which specific SSO protocol or provider does Northwind require (e.g., SAML, OIDC, Azure AD)?",
+      "Should SSO be enforced organization-wide based on email domain?"
+    ]
+  }
+}

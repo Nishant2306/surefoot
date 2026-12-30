@@ -1,0 +1,97 @@
+{
+  "job": {
+    "case": "delete-account",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "6074acec2f4fbc5df73a3c2d2bbf4689ffacbbf330a9cc9c91efd55d5bb7f445",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Invoices contain name, address, and amount, and must be kept for 7 years as required by tax law. (`docs/data-map.md:7`)",
+        "It is unknown whether invoices containing personal data should be redacted or retained securely for the 7-year tax law requirement while fulfilling account deletion requests, and how to resolve the conflict between complete data deletion and tax retention laws."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Database tables related to users include users, messages, and invoices, where messages and invoices have foreign keys referencing users(id). (`db/schema.sql:1-19`)",
+        "It is unknown whether foreign key constraints in the database have ON DELETE CASCADE configured or if manual deletion order is required."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Mailchimp keeps the user's email until the person unsubscribes. (`docs/data-map.md:9`)",
+        "Mailchimp integration provides a removeMember function to delete a member by email. (`src/marketing/mailchimp.ts:3-5`)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Photos in the uploads bucket are kept until the account is deleted. (`docs/data-map.md:8`)",
+        "Upload storage provides a deletePrefix function where photos are stored under users/<id>/. (`src/uploads/storage.ts:1-2`)"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The user service has a deactivate function that updates the user to inactive and deletes their sessions. (`src/users/service.ts:1-4`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "- **Proposal:** We propose testing that clicking the 'Delete my account' button triggers the deletion flow and correctly removes user data from the database, storage, and external integrations."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "According to the data map, personal data kept for users includes name, email, and phone, which are kept until the account is deleted.",
+      "supported": true
+    },
+    {
+      "text": "Messages containing text the person wrote are kept until the account is deleted.",
+      "supported": true
+    },
+    {
+      "text": "Invoices contain name, address, and amount, and must be kept for 7 years as required by tax law.",
+      "supported": true
+    },
+    {
+      "text": "Photos in the uploads bucket are kept until the account is deleted.",
+      "supported": true
+    },
+    {
+      "text": "Mailchimp keeps the user's email until the person unsubscribes.",
+      "supported": true
+    },
+    {
+      "text": "The settings page currently renders a ProfileForm and NotificationSettings inside a Page component.",
+      "supported": true
+    },
+    {
+      "text": "Database tables related to users include users, messages, and invoices, where messages and invoices have foreign keys referencing users(id).",
+      "supported": true
+    },
+    {
+      "text": "The user service has a deactivate function that updates the user to inactive and deletes their sessions.",
+      "supported": true
+    },
+    {
+      "text": "Mailchimp integration provides a removeMember function to delete a member by email.",
+      "supported": true
+    },
+    {
+      "text": "Upload storage provides a deletePrefix function where photos are stored under users/<id>/.",
+      "supported": true
+    }
+  ]
+}

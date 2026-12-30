@@ -1,0 +1,157 @@
+{
+  "job": {
+    "case": "order-cancel-refund",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "ce3da6316de0f0bc4d6fa704812f34d8e4fa6c01a55c1cc884f3232314f91884",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:58:12.409775Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 7.82,
+  "killed": false,
+  "model_calls": 2,
+  "usage": {
+    "input_tokens": 2971,
+    "output_tokens": 998,
+    "reported_calls": 2
+  },
+  "failed_attempts": [],
+  "approved_first": true,
+  "brief": {
+    "summary": "Allow customers to cancel their own orders from the order page as long as the order has not shipped, issuing a refund and a confirmation email.",
+    "requirements": [
+      {
+        "text": "Orders can have statuses PENDING, PAID, PACKING, SHIPPED, or CANCELED.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "There is a support_cancel function that updates order status to CANCELED and releases inventory lines.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 12,
+            "end_line": 16
+          }
+        ]
+      },
+      {
+        "text": "PaymentClient provides a refund method taking a payment_id and an idempotency_key.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 4,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "Implement a customer-facing cancel endpoint/route accessible from the order page.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Validate that the order has not shipped before allowing cancellation (i.e., status is not SHIPPED).",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Trigger a payment refund using PaymentClient and send a confirmation email upon successful cancellation.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "src/orders/models.py defines OrderStatus and Order models.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 14
+          }
+        ]
+      },
+      {
+        "text": "src/orders/service.py contains order placement and support cancellation logic.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 5,
+            "end_line": 16
+          }
+        ]
+      },
+      {
+        "text": "src/orders/routes.py handles order viewing routes for customers.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "src/payments/client.py provides payment refund functionality.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Verify that a customer can successfully cancel an order if its status is before SHIPPED.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify that attempting to cancel a shipped order is rejected.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify that canceling an order triggers the payment refund and releases reserved stock inventory.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify that a confirmation email is sent upon cancellation.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What email service or function should be used to send the confirmation email?",
+      "Which order statuses precisely allow cancellation (e.g., PENDING, PAID, PACKING)?"
+    ]
+  }
+}

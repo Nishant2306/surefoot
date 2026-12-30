@@ -1,0 +1,76 @@
+{
+  "job": {
+    "case": "double-charge",
+    "workflow": "team",
+    "kill": "review"
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "60a3e31b14f3918d1cf0ccdb2e02b78c675f2ece83d7a6a5d626e62e776a25e0",
+  "points": [
+    {
+      "made": "partly",
+      "quotes": [
+        "At busy times, gateway answers can take up to 20 seconds, increasing the window for concurrent duplicate requests."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The payment gateway documentation states that an Idempotency-Key header should be sent to make repeating a request safe.",
+        "There are no idempotency keys used in the checkout or gateway code when calling the charge function."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "We propose updating the payment gateway call to include a unique idempotency key derived from the order to prevent duplicate charges."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The checkout payment function checks if order.Paid is true before making a charge, but does not use database transactions or locking to prevent race conditions when multiple requests arrive concurrently."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "We propose adding unit and integration tests simulating concurrent checkout requests to ensure no order is charged more than once."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The checkout payment function checks if order.Paid is true before making a charge, but does not use database transactions or locking to prevent race conditions when multiple requests arrive concurrently.",
+      "supported": false
+    },
+    {
+      "text": "The payment gateway documentation states that an Idempotency-Key header should be sent to make repeating a request safe.",
+      "supported": true
+    },
+    {
+      "text": "At busy times, gateway answers can take up to 20 seconds, increasing the window for concurrent duplicate requests.",
+      "supported": true
+    },
+    {
+      "text": "The file internal/checkout/pay.go handles payment execution.",
+      "supported": true
+    },
+    {
+      "text": "The file internal/gateway/client.go handles gateway communication and retries network requests up to 3 times without idempotency keys.",
+      "supported": false
+    },
+    {
+      "text": "There are no idempotency keys used in the checkout or gateway code when calling the charge function.",
+      "supported": true
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "job": {
+    "case": "multi-currency",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "430912ab79b9aecf86b842036171cce2a5b04010b2650cf0c688ca94179d6782",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "where prices are set by hand rather than converted."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "pay in src/checkout/pay.ts hardcodes the currency to \"usd\"."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "receipt in src/emails/receipt.ts hardcodes the dollar sign."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Product interface in src/catalog/product.ts only stores priceCents for US dollars.",
+        "We propose updating the Product interface to support multi-currency pricing structures."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "Product prices are currently represented by a single priceCents field in US dollars.",
+      "supported": true
+    },
+    {
+      "text": "The price formatting function currently hardcodes the US dollar symbol and two decimal places.",
+      "supported": true
+    },
+    {
+      "text": "Cart totals and free shipping thresholds assume a single currency and integer cent values.",
+      "supported": true
+    },
+    {
+      "text": "Product interface in src/catalog/product.ts only stores priceCents for US dollars.",
+      "supported": true
+    },
+    {
+      "text": "formatPrice in src/catalog/format.ts hardcodes the dollar sign and assumes US dollars.",
+      "supported": true
+    },
+    {
+      "text": "cartTotal in src/cart/total.ts calculates totals by assuming all items are in the same price unit.",
+      "supported": true
+    },
+    {
+      "text": "pay in src/checkout/pay.ts hardcodes the currency to \"usd\".",
+      "supported": true
+    },
+    {
+      "text": "receipt in src/emails/receipt.ts hardcodes the dollar sign.",
+      "supported": true
+    },
+    {
+      "text": "Customer interface in src/customers/customer.ts tracks country using ISO codes like \"JP\".",
+      "supported": true
+    }
+  ]
+}

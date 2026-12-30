@@ -1,0 +1,154 @@
+{
+  "job": {
+    "case": "viewer-reports",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "be87c748117e6991cede689b684b1dcbef6a061375bafe0f97d6657306124e24",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:11:14.009403Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 11.25,
+  "killed": false,
+  "model_calls": 3,
+  "usage": {
+    "input_tokens": 2212,
+    "output_tokens": 964,
+    "reported_calls": 2
+  },
+  "failed_attempts": [
+    "draft: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "People with the viewer role should be able to open reports without seeing salaries or having modification permissions.",
+    "requirements": [
+      {
+        "text": "The viewer role currently only has projects:read permissions and lacks reports:read permissions.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Add reports:read to the viewer role permissions.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Reports load function includes salaries if it is a team cost report, which viewers must not see.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Filter out or omit salary data when the user viewing the report has the viewer role.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "The ReportPage component shows a ShareButton for all users, but viewers must not be able to change anything or share/modify reports inappropriately.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 8
+          }
+        ]
+      },
+      {
+        "text": "Restrict UI controls such as sharing or editing for the viewer role.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "src/auth/roles.ts defines permissions for roles including viewer.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "src/reports/routes.ts handles report routes and middleware checks.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 11
+          }
+        ]
+      },
+      {
+        "text": "src/reports/load.ts loads report data including potentially sensitive salary information.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "src/web/ReportPage.tsx renders the report page and conditional action buttons based on user roles.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 8
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Test that a user with the viewer role can successfully access GET /reports/:id and GET /reports/:id/export.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Test that a user with the viewer role does not see salary details in the report response.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Test that a user with the viewer role cannot perform write or share actions on reports.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "How should salary data be filtered or masked when accessed by a viewer role?",
+      "Does opening reports include exporting and sharing, or just viewing the report page?"
+    ]
+  }
+}

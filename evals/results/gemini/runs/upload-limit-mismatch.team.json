@@ -1,0 +1,91 @@
+{
+  "job": {
+    "case": "upload-limit-mismatch",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "71553970acb9a6282cc2d491a81db2565423e44e2f5314682b5616ed41f1d011",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:09:08.442429Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 13.52,
+  "killed": false,
+  "model_calls": 6,
+  "usage": {
+    "input_tokens": 2592,
+    "output_tokens": 1102,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "draft: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Customers encounter blank pages when attaching larger files to tickets due to a mismatch between the Nginx request body size limit and the application/help documentation limits.",
+    "requirements": [
+      {
+        "text": "The help documentation states that users can attach files up to 10 MB to a ticket.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 3,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "We propose updating the Nginx client_max_body_size to at least 10m or 20m to match the help page and application limits.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The Nginx configuration file sets client_max_body_size to 5m, which limits request bodies to 5 megabytes.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 8
+          }
+        ]
+      },
+      {
+        "text": "The attachment handling code sets MAX_BYTES to 20 megabytes.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 1
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Verify file attachment uploads up to 10 MB and 20 MB via the web interface to ensure no blank pages occur.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What the exact maximum file size limit implemented in the code is, as the source code was not provided.",
+      "Whether there are any edge cases regarding file types or encodings for large attachments in the code.",
+      "Are there any tests covering large file uploads in the test suite?"
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "job": {
+    "case": "avatar-size-limit",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "faf43d2c93c9a469502020aca8158d8b4b13aa7c59bcaa9823f27f6ee39feda8",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:48:51.838757Z",
+  "status": "failed",
+  "error": "budget_exhausted",
+  "seconds": 40.67,
+  "killed": false,
+  "model_calls": 12,
+  "usage": {
+    "input_tokens": 2381,
+    "output_tokens": 2006,
+    "reported_calls": 4
+  },
+  "failed_attempts": [
+    "plan: model_transient",
+    "plan: model_transient",
+    "requirements: model_transient",
+    "requirements: model_transient",
+    "repository: model_transient",
+    "draft: model_transient",
+    "draft: model_transient",
+    "draft: model_transient",
+    "review: budget_exhausted"
+  ],
+  "approved_first": false,
+  "brief": null
+}

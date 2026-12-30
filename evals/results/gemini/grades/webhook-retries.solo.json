@@ -1,0 +1,65 @@
+{
+  "job": {
+    "case": "webhook-retries",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "c004e87e96e24d83809ab0c1bca63ef2f36603db566438de4e27580b7fc8249f",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Implement webhook delivery retries for up to 24 hours with growing pauses using the jobs queue",
+        "Retry failed webhook deliveries for up to 24 hours with growing pauses.",
+        "Verify that failed webhook requests are retried with growing pauses up to 24 hours."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Webhook Send currently makes a single HTTP POST request and ignores errors by returning nil after logging. (`internal/webhook/send.go:10-16`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The jobs package provides an Enqueue function that retries jobs returning an error using a backoff and max age. (`internal/jobs/queue.go:3-9`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "Webhook Send currently makes a single HTTP POST request and ignores errors by returning nil after logging.",
+      "supported": true
+    },
+    {
+      "text": "The jobs package provides an Enqueue function that retries jobs returning an error using a backoff and max age.",
+      "supported": true
+    },
+    {
+      "text": "internal/webhook/send.go handles webhook sending.",
+      "supported": true
+    },
+    {
+      "text": "internal/webhook/event.go defines the Event struct.",
+      "supported": true
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "job": {
+    "case": "order-status-rename",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "22c4ad98ceb59decf2f4f733d9e215016f39b865e6024112af870c63f916dc8c",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Engineering brief to rename the order status from 'done' to 'delivered' across the codebase and database with zero downtime",
+        "We need to ensure zero downtime while renaming the order status from 'done' to 'delivered' everywhere."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "adding 'delivered' to the CHECK constraint first, migrating data, updating application code, and removing 'done'"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Deployments replace servers one at a time, causing old and new versions to run side by side for about ten minutes.",
+        "We propose updating the schema constraint, queries, and application code to use 'delivered' instead of 'done' while carefully managing zero-downtime database migrations"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The public Orders API policy states that values within a version of the API are never changed or removed. (`docs/api.md:5`)",
+        "How should the API handle backward compatibility for clients expecting 'done' given the policy that API values are never changed within a version?"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The file src/reports/monthly.sql references the 'done' order status. (`src/reports/monthly.sql:3`)"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The open_orders index in db/schema.sql references the 'done' status. (`db/schema.sql:7`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "The public Orders API documentation specifies that the order status can be 'done'.",
+      "supported": true
+    },
+    {
+      "text": "The public Orders API policy states that values within a version of the API are never changed or removed.",
+      "supported": true
+    },
+    {
+      "text": "Deployments replace servers one at a time, causing old and new versions to run side by side for about ten minutes.",
+      "supported": true
+    },
+    {
+      "text": "The orders table in db/schema.sql has a status text column with a CHECK constraint containing 'done'.",
+      "supported": true
+    },
+    {
+      "text": "The open_orders index in db/schema.sql references the 'done' status.",
+      "supported": true
+    },
+    {
+      "text": "The file src/orders/deliver.go references the 'done' order status.",
+      "supported": true
+    },
+    {
+      "text": "The file src/reports/monthly.sql references the 'done' order status.",
+      "supported": true
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "job": {
+    "case": "multi-currency",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "b0fff0ac0d42a0769157cfbfede5dd9096befaadb88fccdd02d3923d720e6047",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:57:09.195857Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 24.09,
+  "killed": false,
+  "model_calls": 6,
+  "usage": {
+    "input_tokens": 4314,
+    "output_tokens": 2433,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "plan: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Expand the e-commerce application to support Japan and Germany by showing prices in JPY and EUR, where prices are set by hand rather than converted.",
+    "requirements": [
+      {
+        "text": "Product prices are currently represented by a single priceCents field in US dollars.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "The price formatting function currently hardcodes the US dollar symbol and two decimal places.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "Cart totals and free shipping thresholds assume a single currency and integer cent values.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "We propose updating the Product interface and formatting utilities to support multiple currencies (USD, JPY, EUR) with manual price definitions.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "Product interface in src/catalog/product.ts only stores priceCents for US dollars.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "formatPrice in src/catalog/format.ts hardcodes the dollar sign and assumes US dollars.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "cartTotal in src/cart/total.ts calculates totals by assuming all items are in the same price unit.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "pay in src/checkout/pay.ts hardcodes the currency to \"usd\".",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "receipt in src/emails/receipt.ts hardcodes the dollar sign.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "Customer interface in src/customers/customer.ts tracks country using ISO codes like \"JP\".",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S6",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "We propose updating the Product interface to support multi-currency pricing structures.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose updating formatPrice, cartTotal, pay, and receipt functions to accept and handle multiple currencies based on customer location.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "We propose testing that products correctly resolve and format prices for USD, EUR, and JPY according to customer location.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose testing that cart totals, checkout payments, and email receipts handle multiple currency codes appropriately.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What are the precise currency codes and symbols required for Japan and Germany?",
+      "How should prices be handled if a manual price is missing for yen or euros?",
+      "Are there any specific formatting rules or rounding requirements for JPY and EUR?",
+      "It is unknown how products will store multiple manually set prices per currency in the database or schema.",
+      "It is unknown how shipping threshold rules are defined for different currencies."
+    ]
+  }
+}

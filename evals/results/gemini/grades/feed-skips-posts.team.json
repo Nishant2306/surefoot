@@ -1,0 +1,72 @@
+{
+  "job": {
+    "case": "feed-skips-posts",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "c8c767ae3326a8074a823dc55b4680111cb1a88c9b2bd5b6d922ea54519500cd",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Fix feed pagination issues where new posts cause duplicate items or missed posts due to offset drift",
+        "The current database query uses LIMIT and OFFSET parameters for pagination ordered by created_at DESC."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "We should replace offset-based pagination with cursor-based pagination or another pagination strategy that is robust against incoming new posts without breaking the mobile app client contract."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "ensuring compatibility with the mobile app which expects numeric page parameters.",
+        "The mobile app relies on GET /feed?page=0 returning the newest posts and sends the number in next as page to get more, expecting a number.",
+        "About a third of our users never update the app."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Test feed pagination while concurrently inserting new posts to verify that no posts are skipped or duplicated."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The mobile app relies on GET /feed?page=0 returning the newest posts and sends the number in next as page to get more, expecting a number.",
+      "supported": true
+    },
+    {
+      "text": "About a third of our users never update the app.",
+      "supported": true
+    },
+    {
+      "text": "The current database query uses LIMIT and OFFSET parameters for pagination ordered by created_at DESC.",
+      "supported": true
+    },
+    {
+      "text": "The file src/feed/query.ts handles the feed database queries and pagination logic using offset-based pagination.",
+      "supported": true
+    },
+    {
+      "text": "The file src/feed/routes.ts exposes the GET /feed API route which accepts a page query parameter and returns posts along with the next page number.",
+      "supported": true
+    },
+    {
+      "text": "The posts table schema has an index posts_by_author on (author_id, created_at DESC).",
+      "supported": true
+    }
+  ]
+}

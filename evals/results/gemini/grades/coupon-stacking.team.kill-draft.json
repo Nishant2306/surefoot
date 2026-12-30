@@ -1,0 +1,70 @@
+{
+  "job": {
+    "case": "coupon-stacking",
+    "workflow": "team",
+    "kill": "draft"
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "3fe7244a732a4732082219c2a01e74a5077d7d60393dda160e971ccc8da58417",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "where the second coupon applies to the remaining total after the first."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Existing documentation explicitly states that only one coupon can be used for each order. (`docs/terms.md:3`)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The test test_a_second_coupon_is_refused in tests/test_coupons.py covers the refusal of a second coupon. (`tests/test_coupons.py:1-4`)",
+        "Update the existing test suite to assert that two valid coupons can be successfully applied sequentially"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The Order class in src/orders/models.py stores applied coupons using a single coupon_code field. (`src/orders/models.py:1-4`)"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "What happens to the calculation if the first coupon reduces the total to zero or negative?"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "What are the precise business rules for combining two coupons on an order?"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "Existing documentation explicitly states that only one coupon can be used for each order.",
+      "supported": true
+    },
+    {
+      "text": "The function apply in src/pricing/coupons.py handles single coupon application.",
+      "supported": true
+    },
+    {
+      "text": "The Order class in src/orders/models.py stores applied coupons using a single coupon_code field.",
+      "supported": true
+    },
+    {
+      "text": "The test test_a_second_coupon_is_refused in tests/test_coupons.py covers the refusal of a second coupon.",
+      "supported": true
+    }
+  ]
+}

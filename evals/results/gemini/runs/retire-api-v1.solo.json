@@ -1,0 +1,97 @@
+{
+  "job": {
+    "case": "retire-api-v1",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "0d5a37e38c6c901f7dc52debd9749b40e3f12f052b742b539065971fc95b45d6",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:05:20.304890Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 6.2,
+  "killed": false,
+  "model_calls": 3,
+  "usage": {
+    "input_tokens": 1474,
+    "output_tokens": 483,
+    "reported_calls": 2
+  },
+  "failed_attempts": [
+    "draft: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Remove version 1 of the API as it is obsolete and no longer used.",
+    "requirements": [
+      {
+        "text": "Version 1 router registration is present in the main router.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 1
+          }
+        ]
+      },
+      {
+        "text": "Remove the v1 router usage from src/api/router.ts.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Delete the src/api/v1 directory or source file containing the v1 endpoints.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The main API router mounts version 1 at path /v1.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 1
+          }
+        ]
+      },
+      {
+        "text": "src/api/v1/index.ts implements the v1 routes.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Verify that requests to /v1 endpoints return 404 after removal.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify that version 2 and status endpoints continue to function correctly.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": []
+  }
+}

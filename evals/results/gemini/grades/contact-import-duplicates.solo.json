@@ -1,0 +1,76 @@
+{
+  "job": {
+    "case": "contact-import-duplicates",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "2fa7d0534692792bd06cfbfc33d1d36283bc28d9af9ae1371cd55828fb752345",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Update contact list importing logic to upsert contacts matched by email per team",
+        "Modify import_contacts to check if a contact with the same team_id and email already exists"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "report the number of added and updated contacts.",
+        "Update import_contacts to return both the number of added and number of updated contacts.",
+        "Update the upload view to flash a message showing how many contacts were added and how many were updated."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The function import_contacts currently creates a new contact for every row without checking for existing records."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Add unit tests to verify that uploading the same contact list twice updates existing contacts rather than duplicating them."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The function import_contacts currently creates a new contact for every row without checking for existing records.",
+      "supported": true
+    },
+    {
+      "text": "The Contact model defines fields including team_id, email, name, phone, and notes.",
+      "supported": true
+    },
+    {
+      "text": "The upload view currently flashes a single total count of imported contacts.",
+      "supported": true
+    },
+    {
+      "text": "src/contacts/import.py handles the contact import logic.",
+      "supported": true
+    },
+    {
+      "text": "src/contacts/views.py handles the HTTP endpoint and flash messages for contact uploads.",
+      "supported": true
+    },
+    {
+      "text": "tests/test_import.py contains tests for the import functionality.",
+      "supported": true
+    }
+  ]
+}

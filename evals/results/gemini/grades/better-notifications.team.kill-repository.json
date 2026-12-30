@@ -1,0 +1,77 @@
+{
+  "job": {
+    "case": "better-notifications",
+    "workflow": "team",
+    "kill": "repository"
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "d9ad46c24996f568ac405938a890b3ecc729b4a58cfee7e802e98cd1ba35b42b",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "User feedback indicates issues with receiving emails for one's own comments"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The current notification implementation unconditionally inserts into the database, sends emails, and sends push notifications without filtering or preference checks."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "User feedback indicates issues with receiving emails for one's own comments, wanting to turn off status changes",
+        "We propose adding user preferences or filtering to suppress low-priority notifications like self-comments and unwanted status changes."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Users report receiving too many notifications and missing important ones like security alerts",
+        "We propose ensuring high-priority notifications such as security alerts are never suppressed by user preference filters."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Which notification kinds besides security_alert should be considered high-priority and exempt from suppression?"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "The notification function handles multiple notification kinds including mention, assigned, comment, status_changed, file_added, and security_alert.",
+      "supported": true
+    },
+    {
+      "text": "The current notification implementation unconditionally inserts into the database, sends emails, and sends push notifications without filtering or preference checks.",
+      "supported": true
+    },
+    {
+      "text": "User feedback indicates issues with receiving emails for one's own comments, wanting to turn off status changes, and missing security alerts due to noise.",
+      "supported": true
+    },
+    {
+      "text": "The file src/notify/index.ts handles the dispatch of notifications to database, email, and push services.",
+      "supported": true
+    },
+    {
+      "text": "The file src/notify/kinds.ts defines the available notification kinds.",
+      "supported": true
+    },
+    {
+      "text": "The file src/tasks/events.ts handles the generation of notifications for task events such as comments and status changes.",
+      "supported": true
+    }
+  ]
+}

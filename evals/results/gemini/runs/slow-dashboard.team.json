@@ -1,0 +1,112 @@
+{
+  "job": {
+    "case": "slow-dashboard",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "7dc0a593044ca01fdad6ef30373dfd7b6fa2b8f71cf244da0cee4e756cd2cd69",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:07:23.464932Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 25.86,
+  "killed": false,
+  "model_calls": 6,
+  "usage": {
+    "input_tokens": 3150,
+    "output_tokens": 1461,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "draft: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Engineering brief to address the performance issues on the dashboard view caused by an N+1 query problem and a blocking synchronous external HTTP request.",
+    "requirements": [
+      {
+        "text": "The dashboard view iterates through projects and performs individual database queries for open tasks and the last activity for every single project, resulting in an N+1 query problem.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 5,
+            "end_line": 11
+          }
+        ]
+      },
+      {
+        "text": "The dashboard view makes a synchronous external HTTP request to fetch news on every page load.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 13,
+            "end_line": 13
+          },
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "We should optimize the database queries in the dashboard view using aggregation, annotation, or prefetching to eliminate the N+1 query pattern.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We should cache the external news fetch or load it asynchronously to prevent slow third-party responses from blocking the dashboard load.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The dashboard function in src/dashboard/views.py queries projects by team, queries task counts and events inside a loop over projects, and calls fetch_news().",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 13
+          }
+        ]
+      },
+      {
+        "text": "The fetch_news function in src/dashboard/news.py makes an external HTTP request using the requests library and does not perform database queries.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Verify performance before and after changes by creating or utilizing dashboard integration and load tests.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What specific performance benchmarks or target load times we need to meet?",
+      "How many projects and events typically exist per team in production?",
+      "Are there existing tests we can use to measure dashboard performance before and after changes?"
+    ]
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "job": {
+    "case": "better-notifications",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "c02f6a9bbeeab80f1e403c6d26598a3808ad4ceb78f641ece8f1055928a12daf",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:51:20.729405Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 22.98,
+  "killed": false,
+  "model_calls": 5,
+  "usage": {
+    "input_tokens": 2807,
+    "output_tokens": 1265,
+    "reported_calls": 5
+  },
+  "failed_attempts": [],
+  "approved_first": true,
+  "brief": {
+    "summary": "Users report receiving too many notifications and missing important ones, specifically noting issues around self-comment notifications, unwanted status change notifications, and noisy alerts obscuring security updates.",
+    "requirements": [
+      {
+        "text": "The codebase defines notification kinds including mention, assigned, comment, status_changed, file_added, and security_alert.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "Feedback indicates users receive notifications for their own comments, want to disable status changes, and have missed security alerts due to noise.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 3,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Prevent users from receiving notifications for their own comments.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Provide options or filtering mechanisms to disable or reduce noise from status change notifications.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The file src/notify/index.ts handles the core notification dispatch logic including database insertion, email sending, and push notifications.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "The file src/tasks/events.ts handles the creation of notifications triggered by comments and status changes.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 11
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Add tests to verify that users do not receive notifications for their own actions or comments.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Test that status change notifications can be properly filtered or disabled based on user requirements.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What user preferences or filtering mechanisms currently exist in the codebase for reducing notification noise is unknown from the provided sources.",
+      "I do not know if there are existing tests or modules for notification preferences, as they are not visible in the provided sources."
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "job": {
+    "case": "slow-dashboard",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "7dc0a593044ca01fdad6ef30373dfd7b6fa2b8f71cf244da0cee4e756cd2cd69",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:06:48.485055Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 15.69,
+  "killed": false,
+  "model_calls": 3,
+  "usage": {
+    "input_tokens": 1714,
+    "output_tokens": 667,
+    "reported_calls": 2
+  },
+  "failed_attempts": [
+    "review: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "The dashboard view is slow due to an N+1 query problem in the project loop and a synchronous HTTP request made to an external blog service.",
+    "requirements": [
+      {
+        "text": "The dashboard view iterates over projects and performs individual database queries for task counts and latest activity inside the loop.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 5,
+            "end_line": 12
+          }
+        ]
+      },
+      {
+        "text": "The dashboard view fetches external blog posts synchronously using requests.get during every request.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 13,
+            "end_line": 13
+          },
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "Optimize the database queries in the dashboard view to avoid N+1 queries, such as by using aggregation or annotation.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Optimize or cache the external news fetching so it does not block the main dashboard response cycle.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "src/dashboard/views.py handles the dashboard request logic and renders the template.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 13
+          }
+        ]
+      },
+      {
+        "text": "src/dashboard/news.py handles fetching external news posts via an HTTP request.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Measure dashboard view response times before and after optimizations under a representative dataset.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Add unit and integration tests to verify the dashboard correctly displays task counts and events without introducing database query regressions.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "Should the external news feed be cached with a timeout or fetched asynchronously in the background?"
+    ]
+  }
+}

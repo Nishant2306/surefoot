@@ -1,0 +1,66 @@
+{
+  "job": {
+    "case": "backup-restore",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "72ebfd9dc5c083d2a61c64a4cdccee692bb6a5a3a36f77d448c804a3c13b56d5",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Implement a weekly backup restoration check to verify the integrity and restorability of the latest nightly backup, sending an alert if the restoration fails."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Operations documentation states that alerts go to the #ops channel using ops/alert.sh \"message\".",
+        "Integrate an alerting mechanism using ops/alert.sh to notify the team if the weekly restoration check fails."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Which database instance or environment should be used to test the backup restoration so that production data is not compromised?"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Simulate a restoration failure to ensure that ops/alert.sh successfully sends an alert message to the #ops channel."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "Nightly backups are currently performed by ops/backup.sh and uploaded to S3.",
+      "supported": true
+    },
+    {
+      "text": "Operations documentation states that alerts go to the #ops channel using ops/alert.sh \"message\".",
+      "supported": true
+    },
+    {
+      "text": "ops/backup.sh handles database dumping and S3 uploading.",
+      "supported": true
+    },
+    {
+      "text": "ops/crontab defines the current scheduled cron jobs.",
+      "supported": true
+    }
+  ]
+}

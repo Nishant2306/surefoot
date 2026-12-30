@@ -1,0 +1,85 @@
+{
+  "job": {
+    "case": "order-cancel-refund",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "894f914e5e8d0acc9f781b40c6a3335d03e59ef462eadfda16e8e8dcd4133497",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "We propose allowing customers to cancel orders from the order page as long as the status is not SHIPPED.",
+        "We propose testing that cancellation is rejected if the order status is SHIPPED."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": [
+        "How should authorization be handled to ensure a customer can only cancel their own order?"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Support cancellation updates the order status to CANCELED and releases reserved inventory for each line. (`src/orders/service.py:12-16`)",
+        "We propose invoking the PaymentClient refund method using the order's payment_id when a customer cancels an order.",
+        "We should create a new customer cancellation service function that checks if the order has shipped, issues a refund via PaymentClient, releases inventory, updates the status, and sends a confirmation email."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Support cancellation updates the order status to CANCELED and releases reserved inventory for each line. (`src/orders/service.py:12-16`)",
+        "We should create a new customer cancellation service function that checks if the order has shipped, issues a refund via PaymentClient, releases inventory, updates the status, and sends a confirmation email."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "The OrderStatus enum defines PENDING, PAID, PACKING, SHIPPED, and CANCELED statuses.",
+      "supported": true
+    },
+    {
+      "text": "Support cancellation updates the order status to CANCELED and releases reserved inventory for each line.",
+      "supported": true
+    },
+    {
+      "text": "The payment client has a refund method taking a payment_id and an idempotency_key to refund in full.",
+      "supported": true
+    },
+    {
+      "text": "The order routes file currently contains a show_order route at GET /orders/{order_id}.",
+      "supported": true
+    },
+    {
+      "text": "The Order model defines OrderStatus values including PENDING, PAID, PACKING, SHIPPED, and CANCELED.",
+      "supported": true
+    },
+    {
+      "text": "The support_cancel function updates the order status to CANCELED and releases inventory for each line.",
+      "supported": true
+    },
+    {
+      "text": "The PaymentClient provides a refund method taking a payment_id and an idempotency_key.",
+      "supported": true
+    },
+    {
+      "text": "The order routes file currently contains a show_order route at GET /orders/{order_id}.",
+      "supported": true
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "job": {
+    "case": "username-change",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "98c86eb11eb97d0a53e93ba3f380413cc350cfe55321e7084c5829916965b5ca",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:09:56.824814Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 30.6,
+  "killed": false,
+  "model_calls": 7,
+  "usage": {
+    "input_tokens": 8036,
+    "output_tokens": 3241,
+    "reported_calls": 7
+  },
+  "failed_attempts": [],
+  "approved_first": false,
+  "brief": {
+    "summary": "Engineering brief for allowing users to change their username once every 30 days while ensuring old profile links continue to work via an alias or redirect mechanism.",
+    "requirements": [
+      {
+        "text": "The username field is unique and is shown in the address of the profile page.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 7,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "The profile route currently looks up users by username.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "We propose storing the timestamp of the last username change and checking it against the current time to enforce a 30-day cooldown.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose maintaining a history or alias table of old usernames that redirect to the current active username to ensure old profile links continue working.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The User model in src/users/models.py stores the username in the username field.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 5,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "The User model in src/users/models.py does not currently store a last username change timestamp.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 5,
+            "end_line": 8
+          }
+        ]
+      },
+      {
+        "text": "Profile lookups in src/users/routes.py are handled by the profile function using User.find_by_username.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "There is currently no username update endpoint in src/users/routes.py.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 9,
+            "end_line": 13
+          }
+        ]
+      },
+      {
+        "text": "Comment rendering in src/comments/render.py generates profile links using the format /u/{username}.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 4,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "We propose adding a last username change timestamp field to the User model and creating a new username update endpoint with a 30-day restriction.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose implementing an alias or redirect mechanism so that links to old profile addresses keep working.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "This is a trivial change and no tests are needed.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 2
+          }
+        ]
+      }
+    ],
+    "open_questions": [
+      "What specific validation rules apply to new usernames beyond uniqueness?",
+      "How should the system store historical username mappings for redirects?",
+      "What specific HTTP method and route path should be used for updating the username?"
+    ]
+  }
+}

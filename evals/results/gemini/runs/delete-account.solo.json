@@ -1,0 +1,133 @@
+{
+  "job": {
+    "case": "delete-account",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "5e49c701d945fd9df9fda78f0b1a4afd3425f4a695192a06311bb086a56673ce",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:53:45.335973Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 5.44,
+  "killed": false,
+  "model_calls": 2,
+  "usage": {
+    "input_tokens": 2334,
+    "output_tokens": 815,
+    "reported_calls": 2
+  },
+  "failed_attempts": [],
+  "approved_first": true,
+  "brief": {
+    "summary": "Implement self-service account and personal data deletion via a 'Delete my account' button on the settings page, ensuring all user data except tax-required invoices are permanently deleted.",
+    "requirements": [
+      {
+        "text": "Personal data is kept in users, messages, invoices, uploads bucket, and Mailchimp according to the data map.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 3,
+            "end_line": 9
+          }
+        ]
+      },
+      {
+        "text": "Invoices must be kept for 7 years as required by tax law.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 7,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "Add a 'Delete my account' button to the settings page.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Trigger full personal data deletion when the user requests account deletion, removing user records, messages, uploads, and Mailchimp data while handling invoices according to legal retention policies.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The settings page currently renders the profile form and notification settings.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S6",
+            "start_line": 1,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "User deactivation currently only sets active to false and deletes sessions.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "Mailchimp member removal is available via removeMember.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 3,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Photos storage supports deleting by prefix under users/<id>/.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 1,
+            "end_line": 2
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Test that clicking the 'Delete my account' button on the settings page successfully triggers the account deletion process.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify that user profile data, messages, uploads, and Mailchimp subscriptions are completely removed upon account deletion.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify that invoices are retained for the mandated 7-year tax period despite user account deletion.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": []
+  }
+}

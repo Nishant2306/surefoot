@@ -1,0 +1,121 @@
+{
+  "job": {
+    "case": "rate-limit-mismatch",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "2d978ebc72163ae8396a5390df3d8568f7f8f7186205ee0ab9f1edfa2227232f",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:03:02.127576Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 23.76,
+  "killed": false,
+  "model_calls": 6,
+  "usage": {
+    "input_tokens": 3303,
+    "output_tokens": 1610,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "review: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "API clients exceeding the rate limit currently receive an unhandled 500 error due to RateLimitExceeded being uncaught in the limit middleware. We need to catch this exception and return a 429 status code with a Retry-After header, while ensuring the rate limit matches the documented value.",
+    "requirements": [
+      {
+        "text": "Each API key is limited to 100 requests a minute, and the limit resets at the start of every minute.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 3,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "The rate limit is currently set to 60 requests per minute.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 1
+          }
+        ]
+      },
+      {
+        "text": "When the rate limit is exceeded, check raises RateLimitExceeded.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 12,
+            "end_line": 13
+          }
+        ]
+      },
+      {
+        "text": "The limit middleware invokes limiter.check without catching RateLimitExceeded, leading to an unhandled exception resulting in a 500 error.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "API clients exceeding the rate limit currently receive a plain 500 error and should instead receive a 429 status code with a Retry-After header.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose adding an exception handler for RateLimitExceeded in src/api/app.py that returns a 429 status code and a Retry-After header.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose updating src/api/app.py and tests/test_limiter.py to handle the new status code and header.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "src/api/app.py",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "tests/test_limiter.py",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Update existing tests in tests/test_limiter.py to verify 429 status code and Retry-After header when rate limits are exceeded.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What should the exact format of the Retry-After header be (e.g., number of seconds or HTTP-date)?",
+      "I do not know how other exception handlers besides NotFound are structured in other parts of the codebase if any exist outside of S3."
+    ]
+  }
+}

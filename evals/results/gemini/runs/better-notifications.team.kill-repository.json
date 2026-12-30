@@ -1,0 +1,136 @@
+{
+  "job": {
+    "case": "better-notifications",
+    "workflow": "team",
+    "kill": "repository"
+  },
+  "snapshot": "c02f6a9bbeeab80f1e403c6d26598a3808ad4ceb78f641ece8f1055928a12daf",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:15:26.590339Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 25.6,
+  "killed": true,
+  "model_calls": 8,
+  "usage": {
+    "input_tokens": 3507,
+    "output_tokens": 1784,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "repository: model_transient",
+    "repository: worker_lost",
+    "repository: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Users report receiving too many notifications and missing important ones like security alerts, while getting unwanted notifications for self-comments and status changes. We need to implement filtering and user preferences while ensuring high-priority alerts are never suppressed.",
+    "requirements": [
+      {
+        "text": "The notification function handles multiple notification kinds including mention, assigned, comment, status_changed, file_added, and security_alert.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "The current notification implementation unconditionally inserts into the database, sends emails, and sends push notifications without filtering or preference checks.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "User feedback indicates issues with receiving emails for one's own comments, wanting to turn off status changes, and missing security alerts due to noise.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 3,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "We propose adding user preferences or filtering to suppress low-priority notifications like self-comments and unwanted status changes.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose ensuring high-priority notifications such as security alerts are never suppressed by user preference filters.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The file src/notify/index.ts handles the dispatch of notifications to database, email, and push services.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "The file src/notify/kinds.ts defines the available notification kinds.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "The file src/tasks/events.ts handles the generation of notifications for task events such as comments and status changes.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 11
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Write unit tests to verify that self-comments and unwanted status change notifications are successfully suppressed according to user preferences.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Write unit tests to ensure high-priority notifications such as security alerts bypass user preferences and are never suppressed.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What specific mechanisms should be used to store and check user notification preferences?",
+      "Which notification kinds besides security_alert should be considered high-priority and exempt from suppression?",
+      "What existing tests cover the notification and task event systems is unknown because no test files were provided in the sources."
+    ]
+  }
+}

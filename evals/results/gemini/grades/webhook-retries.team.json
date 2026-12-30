@@ -1,0 +1,80 @@
+{
+  "job": {
+    "case": "webhook-retries",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "c004e87e96e24d83809ab0c1bca63ef2f36603db566438de4e27580b7fc8249f",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Engineering brief to implement a retry mechanism for failed webhook deliveries for up to 24 hours with growing pauses",
+        "We propose implementing a retry mechanism for failed webhook deliveries lasting up to 24 hours with growing pauses.",
+        "We propose modifying internal/webhook/send.go to integrate with the jobs queue for retrying failed webhook deliveries with growing pauses up to 24 hours."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Webhook delivery is currently handled synchronously in Send without retries, and errors from http.DefaultClient.Do are logged and swallowed by returning nil. (`internal/webhook/send.go:10-16`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The Event struct currently defines Type, CreatedAt, and Data fields without any retry indication. (`internal/webhook/event.go:3-7`)",
+        "We propose updating the Event data structure to include a retry indicator or attempt count so customers can distinguish retries from new events."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The jobs package provides an Enqueue function supporting background execution with backoff options and a maximum age for retries. (`internal/jobs/queue.go:3-10`)"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The existing webhook documentation explains that POST requests are sent for every event with an X-Signature header and require a 2xx status within 10 seconds. (`docs/webhooks.md:3-4`)"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "We propose testing webhook delivery failures and verifying that retries are scheduled and attempted with growing pauses up to 24 hours."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The existing webhook documentation explains that POST requests are sent for every event with an X-Signature header and require a 2xx status within 10 seconds.",
+      "supported": true
+    },
+    {
+      "text": "Webhook delivery is currently handled synchronously in Send without retries, and errors from http.DefaultClient.Do are logged and swallowed by returning nil.",
+      "supported": true
+    },
+    {
+      "text": "The jobs package provides an Enqueue function supporting background execution with backoff options and a maximum age for retries.",
+      "supported": true
+    },
+    {
+      "text": "The Event struct currently defines Type, CreatedAt, and Data fields without any retry indication.",
+      "supported": true
+    },
+    {
+      "text": "internal/webhook/send.go handles webhook delivery synchronously and needs modification to integrate with the jobs package.",
+      "supported": false
+    },
+    {
+      "text": "The Event struct defines the payload structure and needs updating to allow distinguishing retries from new events.",
+      "supported": false
+    }
+  ]
+}

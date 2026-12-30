@@ -1,0 +1,76 @@
+{
+  "job": {
+    "case": "delete-account",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "6074acec2f4fbc5df73a3c2d2bbf4689ffacbbf330a9cc9c91efd55d5bb7f445",
+  "points": [
+    {
+      "made": "partly",
+      "quotes": [
+        "Invoices must be kept for 7 years as required by tax law."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Mailchimp member removal is available via removeMember."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Photos storage supports deleting by prefix under users/<id>/."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "User deactivation currently only sets active to false and deletes sessions."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Verify that user profile data, messages, uploads, and Mailchimp subscriptions are completely removed upon account deletion.",
+        "Verify that invoices are retained for the mandated 7-year tax period despite user account deletion."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "Personal data is kept in users, messages, invoices, uploads bucket, and Mailchimp according to the data map.",
+      "supported": true
+    },
+    {
+      "text": "Invoices must be kept for 7 years as required by tax law.",
+      "supported": true
+    },
+    {
+      "text": "The settings page currently renders the profile form and notification settings.",
+      "supported": true
+    },
+    {
+      "text": "User deactivation currently only sets active to false and deletes sessions.",
+      "supported": true
+    },
+    {
+      "text": "Mailchimp member removal is available via removeMember.",
+      "supported": true
+    },
+    {
+      "text": "Photos storage supports deleting by prefix under users/<id>/.",
+      "supported": true
+    }
+  ]
+}

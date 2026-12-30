@@ -1,0 +1,116 @@
+{
+  "job": {
+    "case": "backup-restore",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "fccd5b83717b596505631d68c6b8b95db44af2edcde1acd1645ef9d3222578fa",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:50:17.765318Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 8.43,
+  "killed": false,
+  "model_calls": 3,
+  "usage": {
+    "input_tokens": 1573,
+    "output_tokens": 694,
+    "reported_calls": 2
+  },
+  "failed_attempts": [
+    "draft: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Implement a weekly backup restoration check to verify the integrity and restorability of the latest nightly backup, sending an alert if the restoration fails.",
+    "requirements": [
+      {
+        "text": "Nightly backups are currently performed by ops/backup.sh and uploaded to S3.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "Operations documentation states that alerts go to the #ops channel using ops/alert.sh \"message\".",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 5,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Create a new script or extend existing scripts to perform a weekly check that downloads and restores the latest backup.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Integrate an alerting mechanism using ops/alert.sh to notify the team if the weekly restoration check fails.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Schedule the weekly restoration check in crontab or a similar scheduler.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "ops/backup.sh handles database dumping and S3 uploading.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "ops/crontab defines the current scheduled cron jobs.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 1
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Manually run the weekly restore script against a test database instance to verify it correctly downloads the latest backup from S3 and restores it.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Simulate a restoration failure to ensure that ops/alert.sh successfully sends an alert message to the #ops channel.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "Which database instance or environment should be used to test the backup restoration so that production data is not compromised?",
+      "What specific day of the week and time should the weekly check be scheduled to run?"
+    ]
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "job": {
+    "case": "viewer-reports",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "40060be50f030a1b47f75802d444de36b89de127abb808c33f27c166d3b534e2",
+  "points": [
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "- The load function in src/reports/load.ts fetches a report and executes its SQL query, returning team cost report rows which include salaries. (`src/reports/load.ts:1-5`)",
+        "Salary information is queried in backend load functions within src/reports/load.ts where team cost reports include a salary for each person. (`src/reports/load.ts:1-5`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "- Proposal: Verify that a user with the viewer role can successfully open reports and view non-salary report data.",
+        "- Proposal: Verify that salary information is properly hidden or filtered out for viewers."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The viewer role currently only has the projects:read permission assigned.",
+      "supported": true
+    },
+    {
+      "text": "The viewer role currently only has projects:read permissions and lacks reports:read permissions in src/auth/roles.ts.",
+      "supported": true
+    },
+    {
+      "text": "The load function in src/reports/load.ts fetches a report and executes its SQL query, returning team cost report rows which include salaries.",
+      "supported": true
+    },
+    {
+      "text": "Report routes in src/reports/routes.ts handle report access control routing using the can('reports:read') middleware.",
+      "supported": true
+    },
+    {
+      "text": "Report page rendering is handled in src/web/ReportPage.tsx.",
+      "supported": true
+    },
+    {
+      "text": "Salary information is queried in backend load functions within src/reports/load.ts where team cost reports include a salary for each person.",
+      "supported": true
+    },
+    {
+      "text": "src/auth/roles.ts defines permissions for roles including the viewer role.",
+      "supported": true
+    },
+    {
+      "text": "src/reports/routes.ts handles report access control routing.",
+      "supported": true
+    },
+    {
+      "text": "src/reports/load.ts contains backend report loading and data queries.",
+      "supported": true
+    },
+    {
+      "text": "src/web/ReportPage.tsx handles report page rendering.",
+      "supported": true
+    }
+  ]
+}

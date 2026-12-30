@@ -1,0 +1,67 @@
+{
+  "job": {
+    "case": "remove-old-checkout",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "a1f562be556702c157191f452467ac519fffa3572aeafe9d7947f780f35c946e",
+  "points": [
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The new_checkout flag is defined in config/flags.yaml and has a default value of true. (`config/flags.yaml:1-2`)",
+        "- **Proposal:** We propose removing the new_checkout flag from config/flags.yaml and simplifying src/checkout/index.py to directly call new_checkout."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "- **Proposal:** We propose updating tests/test_checkout.py to remove the flag parametrization since the old checkout code is being removed.",
+        "- The test file tests/test_checkout.py parametrizes the test over the new_checkout flag using True and False. (`tests/test_checkout.py:1-3`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "The new_checkout flag is defined in config/flags.yaml and has a default value of true.",
+      "supported": true
+    },
+    {
+      "text": "The file src/checkout/index.py references flags.enabled(\"new_checkout\", user) and old_checkout.",
+      "supported": true
+    },
+    {
+      "text": "The file src/checkout/old.py contains the old checkout implementation including old_checkout and add_tax.",
+      "supported": true
+    },
+    {
+      "text": "The file src/mobile/api.py imports and uses old_checkout.",
+      "supported": true
+    },
+    {
+      "text": "The file config/flags.yaml defines the new_checkout flag configuration.",
+      "supported": true
+    },
+    {
+      "text": "The test file tests/test_checkout.py parametrizes the test over the new_checkout flag using True and False.",
+      "supported": true
+    }
+  ]
+}

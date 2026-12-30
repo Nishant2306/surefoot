@@ -1,0 +1,82 @@
+{
+  "job": {
+    "case": "better-notifications",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "d9ad46c24996f568ac405938a890b3ecc729b4a58cfee7e802e98cd1ba35b42b",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Feedback indicates issues such as receiving emails for one's own comments",
+        "The notify function currently sends an email and push notification for every notification call without checking user preferences or filtering out self-actions. (`src/notify/index.ts:1-6`)",
+        "Feedback shows 41 people get emails for their own comments",
+        "Prevent sending notifications or emails to users when they perform an action themselves (such as commenting on their own task)."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The notify function currently sends an email and push notification for every notification call without checking user preferences or filtering out self-actions. (`src/notify/index.ts:1-6`)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "wanting to disable status change notifications",
+        "Implement user notification preferences allowing users to turn off specific notification kinds like status changes."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": [
+        "Should security alerts bypass certain user preference restrictions to ensure they are never missed?"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "How should user notification preferences be stored and retrieved?",
+        "Should security alerts bypass certain user preference restrictions to ensure they are never missed?"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Verify that users do not receive notifications or emails when triggering comments or actions themselves."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The notify function currently sends an email and push notification for every notification call without checking user preferences or filtering out self-actions.",
+      "supported": true
+    },
+    {
+      "text": "The available notification kinds are mention, assigned, comment, status_changed, file_added, and security_alert.",
+      "supported": true
+    },
+    {
+      "text": "Task events trigger notifications to all task followers.",
+      "supported": true
+    },
+    {
+      "text": "Feedback shows 41 people get emails for their own comments, 26 want to turn off status changes, and 9 missed security alerts due to noise.",
+      "supported": true
+    },
+    {
+      "text": "The notification dispatch function in src/notify/index.ts.",
+      "supported": true
+    },
+    {
+      "text": "The task event handlers in src/tasks/events.ts.",
+      "supported": true
+    }
+  ]
+}

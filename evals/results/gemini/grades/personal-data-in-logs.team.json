@@ -1,0 +1,76 @@
+{
+  "job": {
+    "case": "personal-data-in-logs",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "0bee2d3820c6d75c03e75bcace200ce9fcfe9c24b4c1c9f601081228f99670ea",
+  "points": [
+    {
+      "made": "partly",
+      "quotes": [
+        "The request logging middleware logs the entire request body without any redaction, which can expose personal data. (`src/web/middleware.py:1-4`)",
+        "RequestLog.__call__ logs the full request body which may contain sensitive personal data like card numbers or emails. (`src/web/middleware.py:1-4`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The login function logs email addresses upon login failure. (`src/accounts/login.py:1-6`)",
+        "login function logs the failed login email address directly. (`src/accounts/login.py:1-6`)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The charge function logs the entire Card object upon gateway error. (`src/payments/charge.py:1-6`)",
+        "charge function logs the entire card representation on exception. (`src/payments/charge.py:1-6`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "adding unit tests to verify that logs from the request middleware, login function, and charge function do not contain plaintext email addresses or card numbers."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The request logging middleware logs the entire request body without any redaction, which can expose personal data.",
+      "supported": true
+    },
+    {
+      "text": "The login function logs email addresses upon login failure.",
+      "supported": true
+    },
+    {
+      "text": "The charge function logs the entire Card object upon gateway error.",
+      "supported": true
+    },
+    {
+      "text": "RequestLog.__call__ logs the full request body which may contain sensitive personal data like card numbers or emails.",
+      "supported": true
+    },
+    {
+      "text": "login function logs the failed login email address directly.",
+      "supported": true
+    },
+    {
+      "text": "charge function logs the entire card representation on exception.",
+      "supported": true
+    },
+    {
+      "text": "Logging is configured using a file handler and a vendor logship handler.",
+      "supported": true
+    }
+  ]
+}

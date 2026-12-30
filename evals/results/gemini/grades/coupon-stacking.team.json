@@ -1,0 +1,74 @@
+{
+  "job": {
+    "case": "coupon-stacking",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "3fe7244a732a4732082219c2a01e74a5077d7d60393dda160e971ccc8da58417",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "with the second coupon applying to the remaining total after the first.",
+        "applying the second coupon to the remaining total after the first coupon has been applied."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Documentation explicitly states that only one coupon can be used for each order. (docs/terms.md:3)",
+        "Proposal: We propose updating the documentation in terms.md to reflect that up to two coupons are now permitted on an order."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The test test_a_second_coupon_is_refused in tests/test_coupons.py currently tests and expects a second coupon to be refused. (tests/test_coupons.py:1-4)",
+        "Proposal: We propose updating tests/test_coupons.py to verify that a second coupon applies correctly to the remaining balance instead of being refused."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The Order model in src/orders/models.py stores a single coupon_code field. (src/orders/models.py:1-4)",
+        "We need to update the order models",
+        "We propose updating src/pricing/coupons.py and src/orders/models.py to support applying multiple coupons sequentially."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "The existing coupon application function only accepts a single coupon argument.",
+      "supported": true
+    },
+    {
+      "text": "Documentation explicitly states that only one coupon can be used for each order.",
+      "supported": true
+    },
+    {
+      "text": "The function apply in src/pricing/coupons.py handles coupon application to a single total_cents value.",
+      "supported": true
+    },
+    {
+      "text": "The Order model in src/orders/models.py stores a single coupon_code field.",
+      "supported": true
+    },
+    {
+      "text": "The test test_a_second_coupon_is_refused in tests/test_coupons.py currently tests and expects a second coupon to be refused.",
+      "supported": true
+    }
+  ]
+}

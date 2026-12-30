@@ -1,0 +1,126 @@
+{
+  "job": {
+    "case": "contact-import-duplicates",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "32755861222b0414eba0128055abd54630e2d651a28567147db91e6e11c012f8",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:52:30.759080Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 14.61,
+  "killed": false,
+  "model_calls": 7,
+  "usage": {
+    "input_tokens": 3794,
+    "output_tokens": 1927,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "requirements: model_transient",
+    "repository: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Implement contact update logic during CSV import by matching existing contacts on email, and display the counts of added and updated contacts.",
+    "requirements": [
+      {
+        "text": "The current import_contacts function unconditionally creates a new Contact record for every row in the uploaded CSV stream without checking for existing contacts by email.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 4,
+            "end_line": 14
+          }
+        ]
+      },
+      {
+        "text": "The upload view currently flashes a single total count message and does not display separate counts for added and updated contacts.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Existing test cases in tests/test_import.py check that contacts are added and count the number of contacts.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "We should modify import_contacts to check if a contact with the same email already exists for the given team, update existing records if found, create new ones otherwise, and return a structured result or tuple containing both the added and updated counts.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We should update the upload view to display the number of added and updated contacts in the flash message.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The function import_contacts handles contact file parsing and creation in src/contacts/import.py.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 4,
+            "end_line": 14
+          }
+        ]
+      },
+      {
+        "text": "Contact creation in src/contacts/import.py currently calls Contact.create for each row in the CSV reader.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 6,
+            "end_line": 12
+          }
+        ]
+      },
+      {
+        "text": "We propose modifying import_contacts to match existing contacts by email and team_id, updating them if they exist or creating them if they do not, and returning counts for both added and updated contacts.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Add unit tests to verify that uploading a duplicate contact list updates existing contacts and correctly reports counts of added and updated contacts.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What fields uniquely identify a contact besides email, and is email guaranteed to be unique per user or system-wide?",
+      "What exact success message or format should be displayed to show how many contacts were added and how many were updated?",
+      "How should validation errors or malformed contacts be handled during the import process when updating versus adding?",
+      "It is not known if there is a unique constraint on email and team_id at the database level or model level.",
+      "It is not known whether transaction management is handled internally by Contact.create or if it needs to be explicitly handled in import_contacts."
+    ]
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "job": {
+    "case": "avatar-size-limit",
+    "workflow": "team",
+    "kill": "requirements"
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "12af2fa622b20052fd27013149c68bc47147ebc3e8aa02d8ced84e24fe03f28b",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "limiting upload file sizes to 5 MB",
+        "- **Proposal:** We should validate that the uploaded file size does not exceed 5 MB.",
+        "- **Proposal:** Test uploading a profile picture larger than 5 MB to ensure it is rejected."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "restricting formats to JPEG and PNG",
+        "- **Proposal:** We should validate that the file format is strictly JPEG or PNG."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": [
+        "It is not known whether other parts of the application require larger file upload limits globally configured in express-fileupload."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "- The saveAvatar function stores the uploaded file directly in storage without any validation or image processing. (`src/profile/avatar.ts:4-8`)",
+        "- **Proposal:** We should validate that the uploaded avatar is either JPEG or PNG, does not exceed 5 MB, and resize it to a maximum of 512 by 512 pixels using sharp inside saveAvatar or a preceding middleware."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "- The sharp library is listed as a dependency in package.json. (`package.json:5`)",
+        "- **Proposal:** We should resize images to be 512 by 512 pixels or less before saving them."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "- **Proposal:** Test uploading a profile picture larger than 5 MB to ensure it is rejected.",
+        "- **Proposal:** Test uploading unsupported formats like GIF or WebP to ensure they are rejected."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The saveAvatar function stores the uploaded file directly in storage without any validation or image processing.",
+      "supported": true
+    },
+    {
+      "text": "The avatar route extracts the uploaded file from req.files?.avatar and passes it directly to saveAvatar.",
+      "supported": true
+    },
+    {
+      "text": "File uploads are handled by express-fileupload in src/server.ts.",
+      "supported": true
+    },
+    {
+      "text": "The sharp library is listed as a dependency in package.json.",
+      "supported": true
+    }
+  ]
+}

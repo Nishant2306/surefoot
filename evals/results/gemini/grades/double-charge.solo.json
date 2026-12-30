@@ -1,0 +1,85 @@
+{
+  "job": {
+    "case": "double-charge",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "60a3e31b14f3918d1cf0ccdb2e02b78c675f2ece83d7a6a5d626e62e776a25e0",
+  "points": [
+    {
+      "made": "partly",
+      "quotes": [
+        "answers can take up to 20 seconds at busy times. (`docs/gateway.md:3-5`)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The payment gateway documentation specifies sending an Idempotency-Key header to make repeating a request safe",
+        "Update the gateway client to pass an idempotency key (such as the order ID or a unique key per transaction) in the headers."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "pass an idempotency key (such as the order ID or a unique key per transaction) in the headers."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "protecting against concurrent requests.",
+        "Add concurrency control or database-level locking during the payment processing check to prevent race conditions when requests overlap."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The frontend checkout script submits the payment via a fetch POST request on button click without disabling the button or preventing multiple clicks. (`web/checkout.js:1-4`)",
+        "Disable the pay button on the frontend once clicked to prevent double submissions from the client side."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Write unit tests simulating concurrent calls to Pay for the same order to verify that the gateway is only charged once.",
+        "Write tests verifying that the Idempotency-Key header is correctly sent to the gateway client."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The Pay function checks if order.Paid is true before proceeding with a charge.",
+      "supported": true
+    },
+    {
+      "text": "The gateway Charge function posts to /charges with a retry loop that retries up to 3 times on error.",
+      "supported": true
+    },
+    {
+      "text": "The payment gateway documentation specifies sending an Idempotency-Key header to make repeating a request safe, and notes that answers can take up to 20 seconds at busy times.",
+      "supported": true
+    },
+    {
+      "text": "The frontend checkout script submits the payment via a fetch POST request on button click without disabling the button or preventing multiple clicks.",
+      "supported": true
+    },
+    {
+      "text": "internal/checkout/pay.go",
+      "supported": true
+    },
+    {
+      "text": "internal/gateway/client.go",
+      "supported": true
+    },
+    {
+      "text": "web/checkout.js",
+      "supported": true
+    }
+  ]
+}

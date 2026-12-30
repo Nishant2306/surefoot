@@ -1,0 +1,133 @@
+{
+  "job": {
+    "case": "double-charge",
+    "workflow": "team",
+    "kill": "review"
+  },
+  "snapshot": "943c3c6dd99c6f8267e4e26985fc38d967bf97e5fb43e0f33ef091bd59069663",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:16:51.504608Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 37.03,
+  "killed": true,
+  "model_calls": 8,
+  "usage": {
+    "input_tokens": 7786,
+    "output_tokens": 2683,
+    "reported_calls": 7
+  },
+  "failed_attempts": [
+    "review: worker_lost"
+  ],
+  "approved_first": false,
+  "brief": {
+    "summary": "Engineering brief to address double-charging of customers during peak traffic by introducing idempotency keys and concurrency controls in checkout and gateway communication.",
+    "requirements": [
+      {
+        "text": "The checkout payment function checks if order.Paid is true before making a charge, but does not use database transactions or locking to prevent race conditions when multiple requests arrive concurrently.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 4,
+            "end_line": 13
+          }
+        ]
+      },
+      {
+        "text": "The payment gateway documentation states that an Idempotency-Key header should be sent to make repeating a request safe.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 3,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "At busy times, gateway answers can take up to 20 seconds, increasing the window for concurrent duplicate requests.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 5,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "We propose updating the payment gateway call to include a unique idempotency key derived from the order to prevent duplicate charges.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose adding proper concurrency control or locking around the order payment status check and save operations.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The file internal/checkout/pay.go handles payment execution.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 14
+          }
+        ]
+      },
+      {
+        "text": "The file internal/gateway/client.go handles gateway communication and retries network requests up to 3 times without idempotency keys.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 18
+          }
+        ]
+      },
+      {
+        "text": "There are no idempotency keys used in the checkout or gateway code when calling the charge function.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 14
+          },
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "We propose adding unit and integration tests simulating concurrent checkout requests to ensure no order is charged more than once.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "It is not known what database or storage engine store.Save uses, so the exact mechanism for row-level locking or transactions is unspecified.",
+      "I do not know if tests exist for the checkout package since no test files were provided in the sources."
+    ]
+  }
+}

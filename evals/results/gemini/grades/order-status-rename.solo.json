@@ -1,0 +1,95 @@
+{
+  "job": {
+    "case": "order-status-rename",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "22c4ad98ceb59decf2f4f733d9e215016f39b865e6024112af870c63f916dc8c",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Rename the order status from 'done' to 'delivered' across the database, application code, reports, and documentation without causing downtime during rolling deployments."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The database orders table currently checks for status in ('new', 'sent', 'done') and uses 'done' in an index predicate. (db/schema.sql:1-7)",
+        "Proposal: Update database schema constraints and indexes to support 'delivered' alongside or instead of 'done' in a backward-compatible manner to avoid downtime during rolling deployments."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Deployments replace servers one at a time, running old and new versions side by side for about ten minutes. (deploy/README.md:1-4)",
+        "Proposal: Update database schema constraints and indexes to support 'delivered' alongside or instead of 'done' in a backward-compatible manner to avoid downtime during rolling deployments.",
+        "Proposal: Update application code to write and/or handle the 'delivered' status safely during the transition period."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The public API documentation states status is one of 'new', 'sent' or 'done', and notes that values are never changed or removed within a version. (docs/api.md:1-5)",
+        "How should we handle API versioning given the requirement that values are never changed or removed within a version of the API?"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The monthly report queries orders with status = 'done'. (src/reports/monthly.sql:1-5)",
+        "Proposal: Update report queries and documentation to reflect the new 'delivered' status."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The database orders table currently checks for status in ('new', 'sent', 'done') and uses 'done' in an index predicate. (db/schema.sql:1-7)",
+        "Proposal: Update database schema constraints and indexes to support 'delivered' alongside or instead of 'done' in a backward-compatible manner to avoid downtime during rolling deployments."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "The database orders table currently checks for status in ('new', 'sent', 'done') and uses 'done' in an index predicate.",
+      "supported": true
+    },
+    {
+      "text": "The Go application code updates orders status to 'done'.",
+      "supported": true
+    },
+    {
+      "text": "The monthly report queries orders with status = 'done'.",
+      "supported": true
+    },
+    {
+      "text": "The public API documentation states status is one of 'new', 'sent' or 'done', and notes that values are never changed or removed within a version.",
+      "supported": true
+    },
+    {
+      "text": "Deployments replace servers one at a time, running old and new versions side by side for about ten minutes.",
+      "supported": true
+    },
+    {
+      "text": "Database schema and indexes in db/schema.sql",
+      "supported": true
+    },
+    {
+      "text": "Application order delivery logic in src/orders/deliver.go",
+      "supported": true
+    },
+    {
+      "text": "Monthly report query in src/reports/monthly.sql",
+      "supported": true
+    },
+    {
+      "text": "API documentation in docs/api.md",
+      "supported": true
+    }
+  ]
+}

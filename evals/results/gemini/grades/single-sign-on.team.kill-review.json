@@ -1,0 +1,66 @@
+{
+  "job": {
+    "case": "single-sign-on",
+    "workflow": "team",
+    "kill": "review"
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "9e9be8cbe2b484cea9797d443c095217e799188948b9d7680e8a4cd7d58f2509",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "What specific Single Sign-On (SSO) protocols or identity providers (e.g., SAML, OAuth2, OIDC) does Northwind require?",
+        "It is unknown which specific SSO provider Northwind uses (e.g., SAML, OIDC, Azure AD), so the exact provider integration files to add or modify in src/auth/ are unclear."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The Organization model contains fields for id, name, and email_domain. (`src/auth/users.py:8-11`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "The codebase currently supports password-based login and Google login.",
+      "supported": true
+    },
+    {
+      "text": "The User model contains fields for id, email, password_hash, and organization_id.",
+      "supported": true
+    },
+    {
+      "text": "The Organization model contains fields for id, name, and email_domain.",
+      "supported": false
+    },
+    {
+      "text": "src/auth/login.py contains login functions including password-based login and Google OAuth login.",
+      "supported": true
+    },
+    {
+      "text": "src/auth/users.py defines the User and Organization models.",
+      "supported": false
+    }
+  ]
+}

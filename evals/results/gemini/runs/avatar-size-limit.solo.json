@@ -1,0 +1,116 @@
+{
+  "job": {
+    "case": "avatar-size-limit",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "faf43d2c93c9a469502020aca8158d8b4b13aa7c59bcaa9823f27f6ee39feda8",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:50:04.385834Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 13.37,
+  "killed": false,
+  "model_calls": 2,
+  "usage": {
+    "input_tokens": 1884,
+    "output_tokens": 702,
+    "reported_calls": 2
+  },
+  "failed_attempts": [],
+  "approved_first": true,
+  "brief": {
+    "summary": "Large profile picture uploads cause slow page loads. We need to restrict profile pictures to a maximum of 5 MB, validate that they are either JPEG or PNG, and resize them to 512 by 512 pixels or less.",
+    "requirements": [
+      {
+        "text": "The saveAvatar function currently uploads the profile picture directly without validation or resizing.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 4,
+            "end_line": 8
+          }
+        ]
+      },
+      {
+        "text": "The package.json file includes the sharp library in dependencies.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 4,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "Validate that uploaded profile pictures are strictly JPEG or PNG formats.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Validate and limit uploaded profile picture file size to a maximum of 5 MB.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Resize the image to a maximum of 512 by 512 pixels using sharp prior to saving it to storage.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "src/profile/avatar.ts handles saving the avatar to storage and updating the database.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 9
+          }
+        ]
+      },
+      {
+        "text": "src/profile/routes.ts receives the uploaded file from the request.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Test uploading a profile picture larger than 5 MB and verify it is rejected.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Test uploading a non-JPEG and non-PNG file and verify it is rejected.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Test uploading a valid JPEG or PNG profile picture larger than 512x512 pixels and verify it is successfully resized and saved.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": []
+  }
+}

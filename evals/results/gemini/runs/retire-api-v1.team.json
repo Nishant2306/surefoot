@@ -1,0 +1,127 @@
+{
+  "job": {
+    "case": "retire-api-v1",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "0d5a37e38c6c901f7dc52debd9749b40e3f12f052b742b539065971fc95b45d6",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:05:26.514247Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 22.7,
+  "killed": false,
+  "model_calls": 6,
+  "usage": {
+    "input_tokens": 3304,
+    "output_tokens": 1695,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "draft: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Engineering brief to remove Version 1 of the API since it is obsolete.",
+    "requirements": [
+      {
+        "text": "Version 1 of the API is mounted on the path /v1 in the router.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 1
+          }
+        ]
+      },
+      {
+        "text": "Version 1 includes a GET /orders endpoint, a POST /orders endpoint, and a POST /stock-sync endpoint.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 3,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "The API policy mandates announcing the end of a version at least 6 months ahead by email to every customer with an active key and in a Sunset header on every answer.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 3,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "Remove the v1 router middleware usage from the main router.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Delete the implementation file for Version 1 of the API.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "Version 1 of the API is mounted on the router at src/api/router.ts line 1.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 1
+          }
+        ]
+      },
+      {
+        "text": "Version 1 API routes and handlers are implemented in src/api/v1/index.ts.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "We should remove the v1 router import and usage from src/api/router.ts.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We should delete the directory or file containing src/api/v1/index.ts that implements Version 1 of the API.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Verify that requests to /v1 endpoints return 404 after removal.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "It is unknown whether the 6-month advance notice and Sunset header requirements documented in the API policy have already been fulfilled for Version 1.",
+      "It is unknown whether there are any test files covering Version 1 of the API because no test files were provided in the sources."
+    ]
+  }
+}

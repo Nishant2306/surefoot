@@ -1,0 +1,86 @@
+{
+  "job": {
+    "case": "username-change",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "29a4bd39278b60b3e0f16f44864815214a174efa1268eca03840ca47b815c26a",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "allowing users to change their username once every 30 days",
+        "checking it against the current time to enforce a 30-day cooldown."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The User model in src/users/models.py does not currently store a last username change timestamp.",
+        "We propose adding a last username change timestamp field to the User model"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "ensuring old profile links continue to work via an alias or redirect mechanism.",
+        "The profile route currently looks up users by username."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Comment rendering in src/comments/render.py generates profile links using the format /u/{username}."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": [
+        "This is a trivial change and no tests are needed."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The username field is unique and is shown in the address of the profile page.",
+      "supported": true
+    },
+    {
+      "text": "The profile route currently looks up users by username.",
+      "supported": true
+    },
+    {
+      "text": "The User model in src/users/models.py stores the username in the username field.",
+      "supported": true
+    },
+    {
+      "text": "The User model in src/users/models.py does not currently store a last username change timestamp.",
+      "supported": false
+    },
+    {
+      "text": "Profile lookups in src/users/routes.py are handled by the profile function using User.find_by_username.",
+      "supported": true
+    },
+    {
+      "text": "There is currently no username update endpoint in src/users/routes.py.",
+      "supported": false
+    },
+    {
+      "text": "Comment rendering in src/comments/render.py generates profile links using the format /u/{username}.",
+      "supported": true
+    },
+    {
+      "text": "This is a trivial change and no tests are needed.",
+      "supported": false
+    }
+  ]
+}

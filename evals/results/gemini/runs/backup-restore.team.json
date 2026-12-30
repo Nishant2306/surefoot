@@ -1,0 +1,112 @@
+{
+  "job": {
+    "case": "backup-restore",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "fccd5b83717b596505631d68c6b8b95db44af2edcde1acd1645ef9d3222578fa",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:50:26.197990Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 9.35,
+  "killed": false,
+  "model_calls": 6,
+  "usage": {
+    "input_tokens": 2852,
+    "output_tokens": 1469,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "requirements: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Implement a weekly backup restoration check script that downloads the latest backup from S3, attempts to restore it, and alerts the ops channel if it fails.",
+    "requirements": [
+      {
+        "text": "The existing backup script dumps the database using pg_dump, compresses it with gzip, and uploads it to an S3 bucket.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "Operations alerts are sent to the #ops channel using the script ops/alert.sh \"message\".",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 5,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "A weekly restore check script should be implemented to download the latest backup from S3, attempt to restore it to a test database, and verify the restoration completes without errors.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "When the restoration check fails, the system should invoke ops/alert.sh to notify the #ops channel.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We should add a new weekly restore check script under the ops/ directory and schedule it in ops/crontab.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "The backup script is located in ops/backup.sh.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "The crontab configuration is located in ops/crontab.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 1
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Add a new weekly restore check script under the ops/ directory and schedule it in ops/crontab.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What specific database instance or environment should be used for the weekly restoration test?",
+      "What defines a successful restoration beyond executing without command errors (e.g., table count checks, application smoke tests)?",
+      "I do not know what test framework or environment is used for testing ops scripts in this repository."
+    ]
+  }
+}

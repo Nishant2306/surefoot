@@ -1,0 +1,64 @@
+{
+  "job": {
+    "case": "upload-limit-mismatch",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "ecd654870193abaf4bbd785701a7ac80fe2a7b343bb5034ab38278a6b344df81",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "The help documentation states files up to 10 MB are allowed",
+        "Update the nginx configuration client_max_body_size to allow at least 10 MB (or align with the application limit) so that files up to the documented 10 MB limit can be successfully uploaded."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "nginx configuration limits request bodies to 5 MB, causing failures for requests larger than 5 MB."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The help documentation states files up to 10 MB are allowed",
+        "the nginx configuration limits request bodies to 5 MB",
+        "The attachment code defines MAX_BYTES as 20 MB."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Test uploading a file larger than 5 MB up to the 10 MB limit to ensure it successfully attaches without showing a blank page."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The help documentation states that users can attach files up to 10 MB to a ticket.",
+      "supported": true
+    },
+    {
+      "text": "The nginx configuration currently limits client request bodies to 5m via client_max_body_size.",
+      "supported": true
+    },
+    {
+      "text": "The attachment code defines MAX_BYTES as 20 MB.",
+      "supported": true
+    },
+    {
+      "text": "The nginx configuration file which specifies the maximum body size for requests.",
+      "supported": true
+    }
+  ]
+}

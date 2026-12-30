@@ -1,0 +1,70 @@
+{
+  "job": {
+    "case": "retire-api-v1",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "a57b61a364a5b9892c14c288e04a82bf3869a5e22a3f9815376ea2c0327bb269",
+  "points": [
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Version 1 includes a GET /orders endpoint, a POST /orders endpoint, and a POST /stock-sync endpoint. (`src/api/v1/index.ts:3-5`)"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The API policy mandates announcing the end of a version at least 6 months ahead by email to every customer with an active key and in a Sunset header on every answer. (`docs/api-policy.md:3-4`)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The API policy mandates announcing the end of a version at least 6 months ahead by email to every customer with an active key and in a Sunset header on every answer. (`docs/api-policy.md:3-4`)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "It is unknown whether the 6-month advance notice and Sunset header requirements documented in the API policy have already been fulfilled for Version 1."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Version 1 of the API is mounted on the path /v1 in the router. (`src/api/router.ts:1`)",
+        "Proposal: Remove the v1 router middleware usage from the main router.",
+        "Proposal: We should remove the v1 router import and usage from src/api/router.ts.",
+        "Proposal: We should delete the directory or file containing src/api/v1/index.ts that implements Version 1 of the API."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "Version 1 of the API is mounted on the path /v1 in the router.",
+      "supported": true
+    },
+    {
+      "text": "Version 1 includes a GET /orders endpoint, a POST /orders endpoint, and a POST /stock-sync endpoint.",
+      "supported": true
+    },
+    {
+      "text": "The API policy mandates announcing the end of a version at least 6 months ahead by email to every customer with an active key and in a Sunset header on every answer.",
+      "supported": true
+    },
+    {
+      "text": "Version 1 of the API is mounted on the router at src/api/router.ts line 1.",
+      "supported": true
+    },
+    {
+      "text": "Version 1 API routes and handlers are implemented in src/api/v1/index.ts.",
+      "supported": true
+    }
+  ]
+}

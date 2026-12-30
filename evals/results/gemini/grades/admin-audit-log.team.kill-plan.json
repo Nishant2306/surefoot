@@ -1,0 +1,79 @@
+{
+  "job": {
+    "case": "admin-audit-log",
+    "workflow": "team",
+    "kill": "plan"
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "0242ef27046970fc357b211581875655268e0968c28a8e7150d6dd012352c442",
+  "points": [
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Admin routes are defined in src/admin/routes.ts. (`src/admin/routes.ts:1-17`)"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Admin CLI in S2 executes commands like grant-credit directly via main function arguments. (`src/admin/cli.ts:1-4`)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Admin impersonate function in S3 lets an admin see the product as a customer by modifying the session userId. (`src/admin/impersonate.ts:1-4`)"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The database client in S4 connects using DATABASE_URL and has read and write access to every table. (`src/db/client.ts:1-2`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "We propose testing all admin actions to ensure that every action performed via HTTP routes, CLI scripts, and impersonation correctly generates an immutable audit record."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "Admin routes are defined in src/admin/routes.ts.",
+      "supported": true
+    },
+    {
+      "text": "An admin CLI script is defined in src/admin/cli.ts.",
+      "supported": true
+    },
+    {
+      "text": "An admin impersonation function is defined in src/admin/impersonate.ts.",
+      "supported": true
+    },
+    {
+      "text": "Admin routes in S1 use requireAdmin middleware and perform actions such as suspending users, setting passwords, and removing teams.",
+      "supported": true
+    },
+    {
+      "text": "Admin CLI in S2 executes commands like grant-credit directly via main function arguments.",
+      "supported": true
+    },
+    {
+      "text": "Admin impersonate function in S3 lets an admin see the product as a customer by modifying the session userId.",
+      "supported": true
+    },
+    {
+      "text": "The database client in S4 connects using DATABASE_URL and has read and write access to every table.",
+      "supported": true
+    }
+  ]
+}

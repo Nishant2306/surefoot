@@ -1,0 +1,146 @@
+{
+  "job": {
+    "case": "webhook-retries",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "3fae4d3f77c7a527bb378ab6fc7cb1f3c0ebf84b52ad9cf54c1b18e044783169",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:12:16.281029Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 22.35,
+  "killed": false,
+  "model_calls": 7,
+  "usage": {
+    "input_tokens": 3788,
+    "output_tokens": 1930,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "plan: model_transient",
+    "requirements: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Engineering brief to implement a retry mechanism for failed webhook deliveries for up to 24 hours with growing pauses, and enable customers to distinguish retries from new events.",
+    "requirements": [
+      {
+        "text": "The existing webhook documentation explains that POST requests are sent for every event with an X-Signature header and require a 2xx status within 10 seconds.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 3,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "Webhook delivery is currently handled synchronously in Send without retries, and errors from http.DefaultClient.Do are logged and swallowed by returning nil.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 10,
+            "end_line": 16
+          }
+        ]
+      },
+      {
+        "text": "The jobs package provides an Enqueue function supporting background execution with backoff options and a maximum age for retries.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 3,
+            "end_line": 10
+          }
+        ]
+      },
+      {
+        "text": "The Event struct currently defines Type, CreatedAt, and Data fields without any retry indication.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 3,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "We propose implementing a retry mechanism for failed webhook deliveries lasting up to 24 hours with growing pauses.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose adding a mechanism for customers to distinguish retried webhook events from new events.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose updating the Event data structure to include a retry indicator or attempt count so customers can distinguish retries from new events.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose modifying internal/webhook/send.go to integrate with the jobs queue for retrying failed webhook deliveries with growing pauses up to 24 hours.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "internal/webhook/send.go handles webhook delivery synchronously and needs modification to integrate with the jobs package.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 10,
+            "end_line": 16
+          }
+        ]
+      },
+      {
+        "text": "The Event struct defines the payload structure and needs updating to allow distinguishing retries from new events.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 3,
+            "end_line": 7
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "We propose testing webhook delivery failures and verifying that retries are scheduled and attempted with growing pauses up to 24 hours.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose testing that webhook event payloads or headers correctly indicate retried events versus new events.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What is the exact retry schedule and pause growth function required for failed deliveries over the 24-hour period?",
+      "How must the customer identify a retried webhook event versus a new event in terms of payload or headers?",
+      "I do not know the exact retry header naming convention preferred by customers or if the retry count should be part of the event payload or an HTTP header.",
+      "I do not know the exact backoff curve required for the 24-hour retry window."
+    ]
+  }
+}

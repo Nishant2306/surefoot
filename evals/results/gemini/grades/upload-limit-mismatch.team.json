@@ -1,0 +1,61 @@
+{
+  "job": {
+    "case": "upload-limit-mismatch",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "ecd654870193abaf4bbd785701a7ac80fe2a7b343bb5034ab38278a6b344df81",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "The help documentation states that users can attach files up to 10 MB to a ticket. (`docs/help/attachments.md:3`)",
+        "Verify file attachment uploads up to 10 MB and 20 MB via the web interface to ensure no blank pages occur."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Customers encounter blank pages when attaching larger files to tickets due to a mismatch between the Nginx request body size limit and the application/help documentation limits.",
+        "The Nginx configuration file sets client_max_body_size to 5m, which limits request bodies to 5 megabytes. (`deploy/nginx.conf:1-8`)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The help documentation states that users can attach files up to 10 MB to a ticket. (`docs/help/attachments.md:3`)",
+        "The Nginx configuration file sets client_max_body_size to 5m, which limits request bodies to 5 megabytes. (`deploy/nginx.conf:1-8`)",
+        "The attachment handling code sets MAX_BYTES to 20 megabytes. (`src/tickets/attachments.js:1`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Verify file attachment uploads up to 10 MB and 20 MB via the web interface to ensure no blank pages occur."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The help documentation states that users can attach files up to 10 MB to a ticket.",
+      "supported": true
+    },
+    {
+      "text": "The Nginx configuration file sets client_max_body_size to 5m, which limits request bodies to 5 megabytes.",
+      "supported": true
+    },
+    {
+      "text": "The attachment handling code sets MAX_BYTES to 20 megabytes.",
+      "supported": true
+    }
+  ]
+}

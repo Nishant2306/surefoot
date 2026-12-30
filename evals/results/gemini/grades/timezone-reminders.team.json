@@ -1,0 +1,68 @@
+{
+  "job": {
+    "case": "timezone-reminders",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "4ae302b6c06e65f77b5e3d31357d33927193262f93e8e61af78e0733005d9258",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Engineering brief to update appointment reminders so they are dispatched at 9 am in the patient's own time zone",
+        "Reminders must be dispatched at 9 am in the patient's own time zone"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The reminder job currently iterates over all appointments on the target day without checking time zones and runs once a day via cron. (src/reminders/job.py:1-8)",
+        "The crontab file schedules reminder jobs to run at a specific time in UTC. (deploy/crontab:1-2)",
+        "The scheduling and cron execution frequency should be adjusted to run frequently enough (or hourly) to capture 9 am local times across different patient time zones."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": [
+        "Patient records are linked to a clinic ID, and clinics have a timezone string attribute. (src/patients/models.py:1-11)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Test dispatching reminders across various time zones to ensure they trigger at 9 am local time."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The reminder job currently iterates over all appointments on the target day without checking time zones and runs once a day via cron.",
+      "supported": true
+    },
+    {
+      "text": "Patient records are linked to a clinic ID, and clinics have a timezone string attribute.",
+      "supported": true
+    },
+    {
+      "text": "The crontab file schedules reminder jobs to run at a specific time in UTC.",
+      "supported": true
+    },
+    {
+      "text": "The job module triggers sending reminders once a day via cron but does not account for patient time zones.",
+      "supported": true
+    }
+  ]
+}

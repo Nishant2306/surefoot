@@ -1,0 +1,119 @@
+{
+  "job": {
+    "case": "coupon-stacking",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "d47efdad20f209571663d3e2143f59bfa8aa117e0c48bf782e5587ac927baf47",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:53:36.258018Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 9.07,
+  "killed": false,
+  "model_calls": 2,
+  "usage": {
+    "input_tokens": 1633,
+    "output_tokens": 686,
+    "reported_calls": 2
+  },
+  "failed_attempts": [],
+  "approved_first": true,
+  "brief": {
+    "summary": "Marketing requires supporting two coupons on a single order, where the second coupon applies to the remaining total after the first coupon is applied.",
+    "requirements": [
+      {
+        "text": "Existing behavior restricts orders to only one coupon.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 3,
+            "end_line": 3
+          },
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "Modify the order model and pricing logic to support applying a second coupon to the total remaining after the first coupon is applied.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "src/pricing/coupons.py defines the Coupon dataclass and apply function.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 11
+          }
+        ]
+      },
+      {
+        "text": "src/orders/models.py defines the Order model with a single coupon_code field.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "docs/terms.md states that only one coupon can be used for each order.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "tests/test_coupons.py tests that a second coupon is refused.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Update existing tests to reflect that a second coupon is allowed and properly applied to the remaining balance.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Add new tests verifying sequential application of percentage and fixed amount coupons.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "Should documentation in docs/terms.md be updated to reflect the new policy?"
+    ]
+  }
+}

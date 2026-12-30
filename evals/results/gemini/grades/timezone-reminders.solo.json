@@ -1,0 +1,68 @@
+{
+  "job": {
+    "case": "timezone-reminders",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "4ae302b6c06e65f77b5e3d31357d33927193262f93e8e61af78e0733005d9258",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Reminders should be sent out at 9 am in the patient's local clinic time zone."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The reminder job is currently started once a day by cron at 9:00 UTC. (deploy/crontab:1-2)",
+        "Modify the reminder workflow to run frequently (or hourly) and evaluate whether it is 9 am in each clinic's time zone before sending reminders for appointments occurring tomorrow in that clinic's local time."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Clinics have a timezone attribute specifying their time zone such as America/Los_Angeles. (src/patients/models.py:8-11)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "The reminder job is currently started once a day by cron at 9:00 UTC.",
+      "supported": true
+    },
+    {
+      "text": "Clinics have a timezone attribute specifying their time zone such as America/Los_Angeles.",
+      "supported": true
+    },
+    {
+      "text": "Appointments store starts_at in UTC and patients belong to a clinic.",
+      "supported": true
+    },
+    {
+      "text": "src/reminders/job.py handles sending due reminders and formatting messages.",
+      "supported": true
+    },
+    {
+      "text": "deploy/crontab defines the cron schedule for the reminders job.",
+      "supported": true
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "job": {
+    "case": "feed-skips-posts",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "c8c767ae3326a8074a823dc55b4680111cb1a88c9b2bd5b6d922ea54519500cd",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Users see duplicate posts or miss posts entirely while scrolling the feed when new posts arrive because offset-based pagination shifts indices as data changes."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Fix this using cursor-based pagination while preserving the integer 'next' response format required by older mobile app versions.",
+        "Implement cursor-based pagination internally in the backend while mapping or maintaining an integer-based `next` value in the API response to avoid breaking the mobile app."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The mobile app sends the number in `next` as `page` to get more posts and expects a number.",
+        "About a third of users never update the mobile app.",
+        "preserving the integer 'next' response format required by older mobile app versions."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Test feed pagination when new posts are inserted between requests to ensure no posts are skipped or duplicated."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The feed page function uses SQL OFFSET pagination based on page number.",
+      "supported": true
+    },
+    {
+      "text": "The mobile app sends the number in `next` as `page` to get more posts and expects a number.",
+      "supported": true
+    },
+    {
+      "text": "About a third of users never update the mobile app.",
+      "supported": true
+    },
+    {
+      "text": "Feed query logic in src/feed/query.ts",
+      "supported": true
+    },
+    {
+      "text": "Feed routes handler in src/feed/routes.ts",
+      "supported": true
+    }
+  ]
+}

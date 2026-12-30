@@ -1,0 +1,168 @@
+{
+  "job": {
+    "case": "double-charge",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "943c3c6dd99c6f8267e4e26985fc38d967bf97e5fb43e0f33ef091bd59069663",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:55:02.870120Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 21.72,
+  "killed": false,
+  "model_calls": 6,
+  "usage": {
+    "input_tokens": 4283,
+    "output_tokens": 2236,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "review: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Engineering brief to prevent double charging of orders during high-traffic times due to race conditions and gateway request retries.",
+    "requirements": [
+      {
+        "text": "The function Pay checks if order.Paid is true, but does not use any database transaction or locking mechanism to prevent race conditions when concurrent requests for the same order are processed.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 3,
+            "end_line": 13
+          }
+        ]
+      },
+      {
+        "text": "The payment gateway documentation states that sending an Idempotency-Key header makes repeating a request safe and returns the first charge.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 3,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "At busy times, a gateway response can take up to 20 seconds, which increases the likelihood of overlapping concurrent requests for the same order.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 5,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "The function Pay in internal/checkout/pay.go handles payment execution by checking if the order is already paid, calling the payment gateway, and then saving the order status.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 3,
+            "end_line": 14
+          }
+        ]
+      },
+      {
+        "text": "The client-side code in web/checkout.js does not disable the pay button or prevent multiple click events from submitting the form concurrently.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "The gateway client in internal/gateway/client.go automatically retries failed POST requests up to 3 times, which can lead to double charges if the first request succeeded on the server side but timed out or failed on the client response side.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 8,
+            "end_line": 18
+          }
+        ]
+      },
+      {
+        "text": "We propose including an idempotency key derived from the order ID when calling gateway.Charge to prevent duplicate charges.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose introducing concurrency controls or database locks around the order payment status check and save operations.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We should introduce idempotency keys for gateway charges or use database-level locking and checks during checkout to prevent double charges.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "internal/checkout/pay.go handles payment execution.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 3,
+            "end_line": 14
+          }
+        ]
+      },
+      {
+        "text": "internal/gateway/client.go handles automatic retries of failed POST requests.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 8,
+            "end_line": 18
+          }
+        ]
+      },
+      {
+        "text": "web/checkout.js handles client-side form submission.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "We propose writing concurrent integration tests hitting internal/checkout/pay.go to verify that race conditions do not result in multiple charges for the same order.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "I do not know how gateway.Charge is implemented and whether it currently transmits any idempotency headers.",
+      "I do not know if store.Save provides optimistic locking or database-level constraints to prevent concurrent updates to the same order.",
+      "I do not know whether the payment gateway supports idempotency keys.",
+      "I do not know if there are other files handling concurrency for orders in the database store layer."
+    ]
+  }
+}

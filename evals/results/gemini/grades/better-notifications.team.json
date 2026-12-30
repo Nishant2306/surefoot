@@ -1,0 +1,63 @@
+{
+  "job": {
+    "case": "better-notifications",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "d9ad46c24996f568ac405938a890b3ecc729b4a58cfee7e802e98cd1ba35b42b",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Feedback indicates users receive notifications for their own comments"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Provide options or filtering mechanisms to disable or reduce noise from status change notifications."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Add tests to verify that users do not receive notifications for their own actions or comments."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The codebase defines notification kinds including mention, assigned, comment, status_changed, file_added, and security_alert.",
+      "supported": true
+    },
+    {
+      "text": "Feedback indicates users receive notifications for their own comments, want to disable status changes, and have missed security alerts due to noise.",
+      "supported": true
+    },
+    {
+      "text": "The file src/notify/index.ts handles the core notification dispatch logic including database insertion, email sending, and push notifications.",
+      "supported": true
+    },
+    {
+      "text": "The file src/tasks/events.ts handles the creation of notifications triggered by comments and status changes.",
+      "supported": true
+    }
+  ]
+}

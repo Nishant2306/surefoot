@@ -1,0 +1,78 @@
+{
+  "job": {
+    "case": "multi-currency",
+    "workflow": "team",
+    "kill": "plan"
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "430912ab79b9aecf86b842036171cce2a5b04010b2650cf0c688ca94179d6782",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Prices are set by hand for each currency rather than dynamically converted."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Checkout payment logic hardcodes the currency to usd in src/checkout/pay.ts."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Receipt generation hardcodes the dollar sign in src/emails/receipt.ts."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Product pricing model and priceCents are defined in src/catalog/product.ts.",
+        "Prices are set by hand for each currency rather than dynamically converted."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "The Customer interface includes a country field storing ISO codes such as JP.",
+      "supported": true
+    },
+    {
+      "text": "Prices are set by hand for each currency rather than dynamically converted.",
+      "supported": false
+    },
+    {
+      "text": "Product pricing model and priceCents are defined in src/catalog/product.ts.",
+      "supported": true
+    },
+    {
+      "text": "Currency formatting is defined in src/catalog/format.ts with formatPrice function.",
+      "supported": true
+    },
+    {
+      "text": "Cart totals and shipping qualifications assume a single currency and are calculated in src/cart/total.ts.",
+      "supported": true
+    },
+    {
+      "text": "Checkout payment logic hardcodes the currency to usd in src/checkout/pay.ts.",
+      "supported": true
+    },
+    {
+      "text": "Receipt generation hardcodes the dollar sign in src/emails/receipt.ts.",
+      "supported": true
+    }
+  ]
+}

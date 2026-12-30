@@ -1,0 +1,69 @@
+{
+  "job": {
+    "case": "username-change",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "29a4bd39278b60b3e0f16f44864815214a174efa1268eca03840ca47b815c26a",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "allowing users to change their username once every 30 days"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Add a mechanism to track username changes and enforce the 30-day cooldown period."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Ensure that requests to old profile addresses or username links continue to work correctly."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": [
+        "Should old usernames be released for other users to claim later?"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": [
+        "No tests are needed for this trivial change as noted in the model file."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": [
+        "No tests are needed for this trivial change as noted in the model file."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The User model defines username as a unique string shown in the address of the profile page.",
+      "supported": true
+    },
+    {
+      "text": "The User model in src/users/models.py defines the user entity.",
+      "supported": true
+    },
+    {
+      "text": "The profile route and registration logic in src/users/routes.py handle username-based profile lookups.",
+      "supported": true
+    },
+    {
+      "text": "No tests are needed for this trivial change as noted in the model file.",
+      "supported": false
+    }
+  ]
+}

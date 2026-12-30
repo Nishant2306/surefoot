@@ -1,0 +1,74 @@
+{
+  "job": {
+    "case": "personal-data-in-logs",
+    "workflow": "team",
+    "kill": "repository"
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "0bee2d3820c6d75c03e75bcace200ce9fcfe9c24b4c1c9f601081228f99670ea",
+  "points": [
+    {
+      "made": "partly",
+      "quotes": [
+        "The request logging middleware logs the full request body, which may contain sensitive personal data. (`src/web/middleware.py:1-4`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The accounts login module logs raw email addresses on failed login attempts. (`src/accounts/login.py:1-6`)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The payments charge module logs the raw card object representation on charge failures. (`src/payments/charge.py:1-6`)",
+        "The Card dataclass holds card number, expiration, and holder details. (`src/payments/card.py:1-5`)"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The logging configuration defines a file handler and a vendor logship handler. (`config/logging.yaml:1-3`)",
+        "Logging configuration defines file and vendor handlers with a retention period of 365 days. (`config/logging.yaml:1-4`)"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "- **Proposal:** Verify that email addresses in failed login attempts are masked in the logs.",
+        "- **Proposal:** Verify that card numbers in charge failures and request bodies are masked or omitted in the logs."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The logging configuration defines a file handler and a vendor logship handler.",
+      "supported": true
+    },
+    {
+      "text": "The request logging middleware logs the full request body, which may contain sensitive personal data.",
+      "supported": true
+    },
+    {
+      "text": "The accounts login module logs raw email addresses on failed login attempts.",
+      "supported": true
+    },
+    {
+      "text": "The payments charge module logs the raw card object representation on charge failures.",
+      "supported": true
+    },
+    {
+      "text": "The Card dataclass holds card number, expiration, and holder details.",
+      "supported": true
+    },
+    {
+      "text": "Logging configuration defines file and vendor handlers with a retention period of 365 days.",
+      "supported": false
+    }
+  ]
+}

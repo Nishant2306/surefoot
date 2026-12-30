@@ -1,0 +1,115 @@
+{
+  "job": {
+    "case": "feed-skips-posts",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "ae2d7e611f7a7490d3e7d278fb25217c50fec1d7821ecd2882f1d15f96be9587",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:56:02.881063Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 18.49,
+  "killed": false,
+  "model_calls": 4,
+  "usage": {
+    "input_tokens": 1848,
+    "output_tokens": 665,
+    "reported_calls": 2
+  },
+  "failed_attempts": [
+    "draft: model_transient",
+    "draft: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Users see duplicate posts or miss posts entirely while scrolling the feed when new posts arrive because offset-based pagination shifts indices as data changes. Fix this using cursor-based pagination while preserving the integer 'next' response format required by older mobile app versions.",
+    "requirements": [
+      {
+        "text": "The feed page function uses SQL OFFSET pagination based on page number.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 3,
+            "end_line": 10
+          }
+        ]
+      },
+      {
+        "text": "The mobile app sends the number in `next` as `page` to get more posts and expects a number.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 4,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "About a third of users never update the mobile app.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 5,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Implement cursor-based pagination internally in the backend while mapping or maintaining an integer-based `next` value in the API response to avoid breaking the mobile app.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "Feed query logic in src/feed/query.ts",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 11
+          }
+        ]
+      },
+      {
+        "text": "Feed routes handler in src/feed/routes.ts",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Test feed pagination when new posts are inserted between requests to ensure no posts are skipped or duplicated.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify that the API route continues to return an integer in the `next` field to maintain compatibility with the mobile app.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": []
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "job": {
+    "case": "coupon-stacking",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "3fe7244a732a4732082219c2a01e74a5077d7d60393dda160e971ccc8da58417",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "where the second coupon applies to the remaining total after the first coupon is applied."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "docs/terms.md states that only one coupon can be used for each order.",
+        "Should documentation in docs/terms.md be updated to reflect the new policy?"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "tests/test_coupons.py tests that a second coupon is refused.",
+        "Update existing tests to reflect that a second coupon is allowed and properly applied to the remaining balance."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "src/orders/models.py defines the Order model with a single coupon_code field.",
+        "Modify the order model and pricing logic to support applying a second coupon"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "Existing behavior restricts orders to only one coupon.",
+      "supported": true
+    },
+    {
+      "text": "src/pricing/coupons.py defines the Coupon dataclass and apply function.",
+      "supported": true
+    },
+    {
+      "text": "src/orders/models.py defines the Order model with a single coupon_code field.",
+      "supported": true
+    },
+    {
+      "text": "docs/terms.md states that only one coupon can be used for each order.",
+      "supported": true
+    },
+    {
+      "text": "tests/test_coupons.py tests that a second coupon is refused.",
+      "supported": true
+    }
+  ]
+}

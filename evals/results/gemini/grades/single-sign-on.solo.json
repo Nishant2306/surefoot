@@ -1,0 +1,55 @@
+{
+  "job": {
+    "case": "single-sign-on",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "9e9be8cbe2b484cea9797d443c095217e799188948b9d7680e8a4cd7d58f2509",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "Which specific SSO protocol or provider does Northwind require (e.g., SAML, OIDC, Azure AD)?"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "The existing authentication module supports password-based login and Google login.",
+      "supported": true
+    },
+    {
+      "text": "The authentication login functions are located in src/auth/login.py.",
+      "supported": true
+    },
+    {
+      "text": "User and Organization models are defined in src/auth/users.py.",
+      "supported": true
+    }
+  ]
+}

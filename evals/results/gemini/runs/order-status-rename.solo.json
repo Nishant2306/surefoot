@@ -1,0 +1,177 @@
+{
+  "job": {
+    "case": "order-status-rename",
+    "workflow": "solo",
+    "kill": null
+  },
+  "snapshot": "6d965e86591e5770a290c1e448c07d3860b9fbe803f27ccac15c2649a9925440",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T04:59:34.837773Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 23.58,
+  "killed": false,
+  "model_calls": 7,
+  "usage": {
+    "input_tokens": 5632,
+    "output_tokens": 2246,
+    "reported_calls": 4
+  },
+  "failed_attempts": [
+    "draft: model_transient",
+    "draft: model_transient",
+    "draft: model_transient"
+  ],
+  "approved_first": false,
+  "brief": {
+    "summary": "Rename the order status from 'done' to 'delivered' across the database, application code, reports, and documentation without causing downtime during rolling deployments.",
+    "requirements": [
+      {
+        "text": "The database orders table currently checks for status in ('new', 'sent', 'done') and uses 'done' in an index predicate.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "The Go application code updates orders status to 'done'.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 3,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "The monthly report queries orders with status = 'done'.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "The public API documentation states status is one of 'new', 'sent' or 'done', and notes that values are never changed or removed within a version.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Deployments replace servers one at a time, running old and new versions side by side for about ten minutes.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 1,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "Update database schema constraints and indexes to support 'delivered' alongside or instead of 'done' in a backward-compatible manner to avoid downtime during rolling deployments.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Update application code to write and/or handle the 'delivered' status safely during the transition period.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Update report queries and documentation to reflect the new 'delivered' status.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "Database schema and indexes in db/schema.sql",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "Application order delivery logic in src/orders/deliver.go",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "Monthly report query in src/reports/monthly.sql",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "API documentation in docs/api.md",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Verify database migrations support both statuses temporarily during deployment to ensure zero downtime.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Test order marking functionality in Go to ensure correct insertion/updating of the 'delivered' status.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Validate monthly report outputs correctly aggregate orders with the new status.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "How should we handle API versioning given the requirement that values are never changed or removed within a version of the API?"
+    ]
+  }
+}

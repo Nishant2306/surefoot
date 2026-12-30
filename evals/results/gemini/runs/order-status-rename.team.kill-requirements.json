@@ -1,0 +1,40 @@
+{
+  "job": {
+    "case": "order-status-rename",
+    "workflow": "team",
+    "kill": "requirements"
+  },
+  "snapshot": "6d965e86591e5770a290c1e448c07d3860b9fbe803f27ccac15c2649a9925440",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T08:06:03.083246Z",
+  "status": "failed",
+  "error": "model_transient",
+  "seconds": 25.52,
+  "killed": true,
+  "model_calls": 8,
+  "usage": {
+    "input_tokens": 684,
+    "output_tokens": 584,
+    "reported_calls": 2
+  },
+  "failed_attempts": [
+    "requirements: model_transient",
+    "requirements: model_transient",
+    "requirements: model_transient",
+    "requirements: worker_lost",
+    "requirements: model_transient",
+    "repository: model_transient"
+  ],
+  "approved_first": false,
+  "brief": null
+}

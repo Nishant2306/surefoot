@@ -1,0 +1,147 @@
+{
+  "job": {
+    "case": "multi-currency",
+    "workflow": "team",
+    "kill": "plan"
+  },
+  "snapshot": "b0fff0ac0d42a0769157cfbfede5dd9096befaadb88fccdd02d3923d720e6047",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T07:03:13.999577Z",
+  "status": "needs_review",
+  "error": null,
+  "seconds": 61.64,
+  "killed": true,
+  "model_calls": 9,
+  "usage": {
+    "input_tokens": 8009,
+    "output_tokens": 3198,
+    "reported_calls": 7
+  },
+  "failed_attempts": [
+    "plan: worker_lost",
+    "plan: model_transient"
+  ],
+  "approved_first": false,
+  "brief": {
+    "summary": "Engineering brief to support showing prices in Japanese Yen (JPY) and Euros (EUR) for customers in Japan and Germany using manually set prices rather than dynamic conversion.",
+    "requirements": [
+      {
+        "text": "The Customer interface includes a country field storing ISO codes such as JP.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S6",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Prices are set by hand for each currency rather than dynamically converted.",
+        "kind": "fact",
+        "citations": []
+      },
+      {
+        "text": "We propose supporting the ISO 4217 currency codes JPY for Japan and EUR for Germany.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose using the country property on the Customer entity to determine the applicable currency.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "Product pricing model and priceCents are defined in src/catalog/product.ts.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Currency formatting is defined in src/catalog/format.ts with formatPrice function.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "Cart totals and shipping qualifications assume a single currency and are calculated in src/cart/total.ts.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 7
+          }
+        ]
+      },
+      {
+        "text": "Checkout payment logic hardcodes the currency to usd in src/checkout/pay.ts.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 6
+          }
+        ]
+      },
+      {
+        "text": "Receipt generation hardcodes the dollar sign in src/emails/receipt.ts.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S5",
+            "start_line": 1,
+            "end_line": 3
+          }
+        ]
+      },
+      {
+        "text": "We propose modifying src/catalog/product.ts, src/catalog/format.ts, src/cart/total.ts, src/checkout/pay.ts, and src/emails/receipt.ts to support multiple currencies.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Verify that products display prices in JPY for Japanese customers and EUR for German customers.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify that cart totals, checkout payments, and email receipts correctly reflect the manual prices and currency codes.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "What are the exact fallback currencies if a manual price for yen or euros is missing?",
+      "How should customers from countries other than Japan and Germany be handled?",
+      "Should customer locations be determined via account setting, billing address, or IP geolocation if the customer object country is not set?",
+      "I do not know how the customer's region or currency preference is determined or passed into the catalog, cart, checkout, and receipt systems.",
+      "I do not know the exact data structure or database schema used to store manual prices for multiple currencies."
+    ]
+  }
+}

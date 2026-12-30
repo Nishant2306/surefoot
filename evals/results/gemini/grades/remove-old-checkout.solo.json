@@ -1,0 +1,87 @@
+{
+  "job": {
+    "case": "remove-old-checkout",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "a1f562be556702c157191f452467ac519fffa3572aeafe9d7947f780f35c946e",
+  "points": [
+    {
+      "made": "partly",
+      "quotes": [
+        "What should be done about team-118 for whom the new_checkout flag is explicitly off in config/flags.yaml?"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "Should add_tax in src/checkout/old.py be moved to a shared utility module if old.py is entirely deleted, given that new.py imports add_tax from .old?"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The mobile API checkout endpoint still explicitly uses old_checkout. (`src/mobile/api.py:4-7`)",
+        "src/mobile/api.py imports and calls old_checkout. (`src/mobile/api.py:1-7`)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Remove the deprecated new_checkout feature flag and the old checkout implementation as requested by the issue, and update any remaining references to use the new checkout directly.",
+        "The new_checkout flag is defined in config/flags.yaml. (`config/flags.yaml:1-3`)",
+        "config/flags.yaml defines the new_checkout flag. (`config/flags.yaml:1-3`)"
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "- **Proposal:** Update tests in tests/test_checkout.py to remove flag parametrization since the flag no longer exists.",
+        "tests/test_checkout.py tests checkout behavior with the flag. (`tests/test_checkout.py:1-4`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    }
+  ],
+  "facts": [
+    {
+      "text": "The checkout function currently checks the new_checkout flag to decide whether to run new_checkout or old_checkout.",
+      "supported": true
+    },
+    {
+      "text": "The mobile API checkout endpoint still explicitly uses old_checkout.",
+      "supported": true
+    },
+    {
+      "text": "The new_checkout flag is defined in config/flags.yaml.",
+      "supported": true
+    },
+    {
+      "text": "src/checkout/index.py contains the main checkout dispatcher function.",
+      "supported": true
+    },
+    {
+      "text": "src/checkout/old.py contains the old_checkout function and add_tax helper.",
+      "supported": true
+    },
+    {
+      "text": "src/checkout/new.py contains the new_checkout implementation.",
+      "supported": true
+    },
+    {
+      "text": "src/mobile/api.py imports and calls old_checkout.",
+      "supported": true
+    },
+    {
+      "text": "config/flags.yaml defines the new_checkout flag.",
+      "supported": true
+    },
+    {
+      "text": "tests/test_checkout.py tests checkout behavior with the flag.",
+      "supported": true
+    }
+  ]
+}

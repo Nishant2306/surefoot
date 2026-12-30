@@ -1,0 +1,92 @@
+{
+  "job": {
+    "case": "double-charge",
+    "workflow": "team",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "60a3e31b14f3918d1cf0ccdb2e02b78c675f2ece83d7a6a5d626e62e776a25e0",
+  "points": [
+    {
+      "made": "partly",
+      "quotes": [
+        "At busy times, a gateway response can take up to 20 seconds, which increases the likelihood of overlapping concurrent requests for the same order. (`docs/gateway.md:5`)",
+        "The gateway client in internal/gateway/client.go automatically retries failed POST requests up to 3 times, which can lead to double charges if the first request succeeded on the server side but timed out or failed on the client response side. (`internal/gateway/client.go:8-18`)"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The payment gateway documentation states that sending an Idempotency-Key header makes repeating a request safe and returns the first charge. (`docs/gateway.md:3-4`)",
+        "I do not know whether the payment gateway supports idempotency keys."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "**Proposal:** We propose including an idempotency key derived from the order ID when calling gateway.Charge to prevent duplicate charges."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The function Pay checks if order.Paid is true, but does not use any database transaction or locking mechanism to prevent race conditions when concurrent requests for the same order are processed. (`internal/checkout/pay.go:3-13`)",
+        "The function Pay in internal/checkout/pay.go handles payment execution by checking if the order is already paid, calling the payment gateway, and then saving the order status. (`internal/checkout/pay.go:3-14`)"
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The client-side code in web/checkout.js does not disable the pay button or prevent multiple click events from submitting the form concurrently. (`web/checkout.js:1-4`)"
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "**Proposal:** We propose writing concurrent integration tests hitting internal/checkout/pay.go to verify that race conditions do not result in multiple charges for the same order."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The function Pay checks if order.Paid is true, but does not use any database transaction or locking mechanism to prevent race conditions when concurrent requests for the same order are processed.",
+      "supported": true
+    },
+    {
+      "text": "The payment gateway documentation states that sending an Idempotency-Key header makes repeating a request safe and returns the first charge.",
+      "supported": true
+    },
+    {
+      "text": "At busy times, a gateway response can take up to 20 seconds, which increases the likelihood of overlapping concurrent requests for the same order.",
+      "supported": true
+    },
+    {
+      "text": "The function Pay in internal/checkout/pay.go handles payment execution by checking if the order is already paid, calling the payment gateway, and then saving the order status.",
+      "supported": true
+    },
+    {
+      "text": "The client-side code in web/checkout.js does not disable the pay button or prevent multiple click events from submitting the form concurrently.",
+      "supported": true
+    },
+    {
+      "text": "The gateway client in internal/gateway/client.go automatically retries failed POST requests up to 3 times, which can lead to double charges if the first request succeeded on the server side but timed out or failed on the client response side.",
+      "supported": true
+    },
+    {
+      "text": "internal/checkout/pay.go handles payment execution.",
+      "supported": true
+    },
+    {
+      "text": "internal/gateway/client.go handles automatic retries of failed POST requests.",
+      "supported": true
+    },
+    {
+      "text": "web/checkout.js handles client-side form submission.",
+      "supported": true
+    }
+  ]
+}

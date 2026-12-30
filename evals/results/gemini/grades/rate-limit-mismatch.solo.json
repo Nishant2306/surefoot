@@ -1,0 +1,64 @@
+{
+  "job": {
+    "case": "rate-limit-mismatch",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "996858d52031f1e63a29e5b89dc62b463e569033721de4ca36aab1e8bc4c659c",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "API clients exceeding the rate limit currently receive a 500 error instead of a 429 status code with a Retry-After header.",
+        "Catch RateLimitExceeded in the application middleware or exception handler and return a 429 status code with a Retry-After header."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Each API key may make 100 requests a minute, as documented in docs/limits.md.",
+        "REQUESTS_PER_MINUTE in src/api/limiter.py is currently set to 60.",
+        "Additionally, the limit enforced in code differs from the documentation."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "API clients exceeding the rate limit currently receive a 500 error instead of a 429 status code with a Retry-After header."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Update tests/test_limiter.py and add integration tests to verify that exceeding the rate limit returns a 429 status code with the Retry-After header and enforces the limit of 100 requests per minute."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "Each API key may make 100 requests a minute, as documented in docs/limits.md.",
+      "supported": true
+    },
+    {
+      "text": "REQUESTS_PER_MINUTE in src/api/limiter.py is currently set to 60.",
+      "supported": true
+    },
+    {
+      "text": "src/api/limiter.py defines the rate limit count and check logic.",
+      "supported": true
+    },
+    {
+      "text": "src/api/app.py handles middleware and exception handlers.",
+      "supported": true
+    }
+  ]
+}

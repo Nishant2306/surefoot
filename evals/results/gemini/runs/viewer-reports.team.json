@@ -1,0 +1,188 @@
+{
+  "job": {
+    "case": "viewer-reports",
+    "workflow": "team",
+    "kill": null
+  },
+  "snapshot": "be87c748117e6991cede689b684b1dcbef6a061375bafe0f97d6657306124e24",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "workflow_version": "brief-2",
+  "limits": {
+    "max_stage_attempts": 5,
+    "max_model_calls": 12,
+    "lease_seconds": 6.0,
+    "run_deadline_seconds": 300.0,
+    "redispatch_after_seconds": 30.0,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 20.0
+  },
+  "started_at": "2026-12-30T05:11:25.265712Z",
+  "status": "succeeded",
+  "error": null,
+  "seconds": 25.62,
+  "killed": false,
+  "model_calls": 6,
+  "usage": {
+    "input_tokens": 4056,
+    "output_tokens": 2224,
+    "reported_calls": 5
+  },
+  "failed_attempts": [
+    "draft: model_transient"
+  ],
+  "approved_first": true,
+  "brief": {
+    "summary": "Allow users with the viewer role to open reports while ensuring they cannot see salaries or change anything.",
+    "requirements": [
+      {
+        "text": "The viewer role currently only has the projects:read permission assigned.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 4,
+            "end_line": 4
+          }
+        ]
+      },
+      {
+        "text": "The viewer role currently only has projects:read permissions and lacks reports:read permissions in src/auth/roles.ts.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "The load function in src/reports/load.ts fetches a report and executes its SQL query, returning team cost report rows which include salaries.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Report routes in src/reports/routes.ts handle report access control routing using the can('reports:read') middleware.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 11
+          }
+        ]
+      },
+      {
+        "text": "Report page rendering is handled in src/web/ReportPage.tsx.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 9
+          }
+        ]
+      },
+      {
+        "text": "Salary information is queried in backend load functions within src/reports/load.ts where team cost reports include a salary for each person.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "Add reports:read permission to the viewer role in src/auth/roles.ts so they can open reports.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Implement data masking or filtering in the report loading logic to hide salary fields when the user has the viewer role.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "We propose adding reports:read to the viewer permissions and filtering out salary data when accessed by users without salaries:read permission.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "affected_components": [
+      {
+        "text": "src/auth/roles.ts defines permissions for roles including the viewer role.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S1",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "src/reports/routes.ts handles report access control routing.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S2",
+            "start_line": 1,
+            "end_line": 11
+          }
+        ]
+      },
+      {
+        "text": "src/reports/load.ts contains backend report loading and data queries.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S3",
+            "start_line": 1,
+            "end_line": 5
+          }
+        ]
+      },
+      {
+        "text": "src/web/ReportPage.tsx handles report page rendering.",
+        "kind": "fact",
+        "citations": [
+          {
+            "source_id": "S4",
+            "start_line": 1,
+            "end_line": 9
+          }
+        ]
+      }
+    ],
+    "test_plan": [
+      {
+        "text": "Verify that a user with the viewer role can successfully open reports and view non-salary report data.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify that salary information is properly hidden or filtered out for viewers.",
+        "kind": "proposal",
+        "citations": []
+      },
+      {
+        "text": "Verify that viewers cannot perform any mutating or writing actions on reports.",
+        "kind": "proposal",
+        "citations": []
+      }
+    ],
+    "open_questions": [
+      "Are there existing helper functions or middleware for checking user roles or filtering salaries based on permissions?",
+      "How is the current user's role passed into the report loading function or API endpoints?",
+      "It is unknown how salary fields are specifically identified in report rows returned by db.query in src/reports/load.ts."
+    ]
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "job": {
+    "case": "avatar-size-limit",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "12af2fa622b20052fd27013149c68bc47147ebc3e8aa02d8ced84e24fe03f28b",
+  "points": [
+    {
+      "made": "fully",
+      "quotes": [
+        "We need to restrict profile pictures to a maximum of 5 MB",
+        "Validate and limit uploaded profile picture file size to a maximum of 5 MB."
+      ]
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "validate that they are either JPEG or PNG",
+        "Validate that uploaded profile pictures are strictly JPEG or PNG formats."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "partly",
+      "quotes": [
+        "The saveAvatar function currently uploads the profile picture directly without validation or resizing.",
+        "Resize the image to a maximum of 512 by 512 pixels using sharp prior to saving it to storage."
+      ]
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "The package.json file includes the sharp library in dependencies.",
+        "Resize the image to a maximum of 512 by 512 pixels using sharp prior to saving it to storage."
+      ]
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Test uploading a profile picture larger than 5 MB and verify it is rejected.",
+        "Test uploading a non-JPEG and non-PNG file and verify it is rejected."
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "The saveAvatar function currently uploads the profile picture directly without validation or resizing.",
+      "supported": true
+    },
+    {
+      "text": "The package.json file includes the sharp library in dependencies.",
+      "supported": true
+    },
+    {
+      "text": "src/profile/avatar.ts handles saving the avatar to storage and updating the database.",
+      "supported": true
+    },
+    {
+      "text": "src/profile/routes.ts receives the uploaded file from the request.",
+      "supported": true
+    }
+  ]
+}

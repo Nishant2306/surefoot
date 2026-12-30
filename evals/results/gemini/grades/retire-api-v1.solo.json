@@ -1,0 +1,53 @@
+{
+  "job": {
+    "case": "retire-api-v1",
+    "workflow": "solo",
+    "kill": null
+  },
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "rules_sha": "a57b61a364a5b9892c14c288e04a82bf3869a5e22a3f9815376ea2c0327bb269",
+  "points": [
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "no",
+      "quotes": []
+    },
+    {
+      "made": "fully",
+      "quotes": [
+        "Version 1 router registration is present in the main router. (`src/api/router.ts:1`)",
+        "Proposal: Remove the v1 router usage from src/api/router.ts.",
+        "The main API router mounts version 1 at path /v1. (`src/api/router.ts:1`)"
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "text": "Version 1 router registration is present in the main router.",
+      "supported": true
+    },
+    {
+      "text": "The main API router mounts version 1 at path /v1.",
+      "supported": true
+    },
+    {
+      "text": "src/api/v1/index.ts implements the v1 routes.",
+      "supported": true
+    }
+  ]
+}
