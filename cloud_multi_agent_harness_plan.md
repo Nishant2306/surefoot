@@ -35,7 +35,7 @@
 - A Gemini team run takes 9 to 10 seconds in the cloud, including two at once.
 - The very first run took 69 seconds. Google was still rolling out the permission to call the worker and refused six deliveries. Cloud Tasks kept retrying and the run succeeded.
 - Two writers updating one run on real Firestore, 12 writes measured from a laptop: median 141 ms with transactions, 195 ms with check-and-set. Both are far below the 15-second lease.
-- Still to confirm in the cloud: recovery from a killed worker. Cloud Run has no command to kill one instance, so this comes with the kill button in step 5.
+- Still to confirm in the cloud: recovery from a killed worker. Cloud Run has no command to kill one instance, so this came with the kill button in step 5.
 
 **Changed in step 5.**
 
@@ -43,6 +43,10 @@
 - The kill lands at the hardest moment: the stage's work is done and stored, but not recorded. The same atomic write that would record the result decides which one wins.
 - Demo runs use a 6-second lease, so visitors see recovery in seconds.
 - This project's free tier allows 15 Gemini calls a minute and 500 a day. The demo starts at most 2 runs a minute and 40 a day. A run usually makes 5 or 6 calls and never more than 12, so a full day is usually 200 to 240 calls and at most 480. Google's day starts at midnight Pacific and the demo's at midnight UTC, so one Google day can hold runs from two demo days. In the worst case that passes the quota, and live runs fail until it resets.
+- Killed three workers in the cloud, in three runs. All three runs succeeded in 18 to 24 seconds. Each death was noticed after 5 to 7 seconds, and the finished stages kept their results.
+- In one of those runs, Gemini also answered "503 unavailable" once. The failed stage was retried and the run still succeeded.
+- After a quiet spell, Cloud Run needs 4 to 8 seconds to start a second worker, so the two analysts may not start together. Keeping a second worker ready would avoid this but costs money every month.
+- Visitors are told apart by the address Google adds. Invented `X-Forwarded-For` and `Forwarded` headers made no difference.
 - The demo has one sample issue. More arrive with the evaluation set in step 6.
 
 **Build steps.**
@@ -51,7 +55,7 @@
 2. Ollama and Gemini adapters, plus the single-agent baseline. *Done.*
 3. HTTP API, and Firestore and Cloud Tasks adapters tested against the same rules as the in-memory ones. Add lease renewal, so a lost worker is noticed in seconds. *Done.*
 4. Deployment to Google Cloud with Terraform. *Done.*
-5. Public demo page with the kill-a-worker button. *Built and tested locally.*
+5. Public demo page with the kill-a-worker button. *Done.*
 6. Evaluation on about 25 issues, results write-up and demo recording.
 
 ## 1. What to build

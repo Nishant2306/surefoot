@@ -10,6 +10,9 @@ The sample workflow turns a software issue into an engineering brief. A planner 
 two specialists that work in parallel, a writer merges their findings, and a reviewer
 checks them. Every factual claim cites real lines in the repository snapshot.
 
+**[Try the live demo](https://surefoot-api-7h7tvcgcnq-uc.a.run.app):** start a run on Google Cloud, kill one of its
+workers, and watch another one take over.
+
 > **Status:** the API, workers and demo page run on Google Cloud. An evaluation is next. See the [plan](cloud_multi_agent_harness_plan.md).
 
 ## Try it

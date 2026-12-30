@@ -42,6 +42,19 @@ test("a dead worker is dead first and noticed later", () => {
   assert.equal(stateOf(seen(end)), "Done by a new worker");
 });
 
+test("a retry after a model failure does not claim a new worker", () => {
+  const stages = run.stages.map((s) =>
+    s.id !== killed.id
+      ? s
+      : { ...s, attempts: s.attempts.map((a, i) => (i ? a : { ...a, outcome: "error", error: "model_transient" })) },
+  );
+  const failed = { ...run, kill: null, stages };
+  const moment = at(failed, Infinity);
+  assert.equal(stateOf(moment.stages.find((s) => s.id === killed.id)), "Done after a retry");
+  const text = events(failed, moment).map((e) => e[1]).join("\n");
+  assert.ok(text.includes("tries again.") && !text.includes("new worker"));
+});
+
 test("events are in order and end with the outcome", () => {
   const list = events(run, at(run, Infinity));
   assert.deepEqual(list.map((e) => e[0]), list.map((e) => e[0]).toSorted((a, b) => a - b));

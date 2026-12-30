@@ -52,11 +52,15 @@ export const savedAt = (stage) => (last(stage)?.outcome === "succeeded" ? last(s
 
 export function stateOf(stage) {
   const attempt = last(stage);
+  // Only a lost worker proves that another one took over. A failed call can be retried by the same one.
+  const replaced = stage.attempts.at(-2)?.outcome === "lease_expired";
   if (!attempt) return "Waiting";
-  if (attempt.outcome === "succeeded") return stage.attempts.length > 1 ? "Done by a new worker" : "Done";
+  if (attempt.outcome === "succeeded") {
+    return replaced ? "Done by a new worker" : stage.attempts.length > 1 ? "Done after a retry" : "Done";
+  }
   if (attempt.died !== null && attempt.end === null) return "Worker is dead";
   if (attempt.end !== null) return "Trying again";
-  return stage.attempts.length > 1 ? "New worker is on it" : "Working";
+  return replaced ? "New worker is on it" : stage.attempts.length > 1 ? "Trying again" : "Working";
 }
 
 export function events(run, moment) {
@@ -64,7 +68,8 @@ export function events(run, moment) {
   for (const stage of moment.stages) {
     const name = NAMES[stage.id];
     stage.attempts.forEach((a, i) => {
-      found.push([a.start, i ? `A new worker starts over as ${name.toLowerCase()}.` : `${name} starts.`]);
+      const replaced = stage.attempts[i - 1]?.outcome === "lease_expired";
+      found.push([a.start, replaced ? `A new worker starts over as ${name.toLowerCase()}.` : i ? `${name} tries again.` : `${name} starts.`]);
       if (a.died !== null) {
         found.push([a.died, `The ${name.toLowerCase()}’s worker is killed. Its answer is lost.`, "bad"]);
       }
