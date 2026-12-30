@@ -11,6 +11,9 @@ mock_provider "google" {
 variables {
   project        = "p"
   project_number = "123"
+  # Set here because `terraform test` also reads your own terraform.tfvars.
+  image      = ""
+  api_tokens = ""
 }
 
 run "first_apply_starts_no_services" {
@@ -50,10 +53,14 @@ run "deployed" {
     condition = alltrue([
       for s in [google_cloud_run_v2_service.api[0], google_cloud_run_v2_service.worker[0]] :
       s.template[0].scaling[0].min_instance_count == 0
-      && s.template[0].scaling[0].max_instance_count <= 2
+      && s.template[0].scaling[0].max_instance_count <= 4
       && s.template[0].containers[0].resources[0].cpu_idle
     ])
     error_message = "Services must cost nothing when idle and have a ceiling when busy."
+  }
+  assert {
+    condition     = google_cloud_run_v2_service.worker[0].template[0].max_instance_request_concurrency == 1
+    error_message = "A killed worker must not take another stage with it."
   }
   assert {
     condition     = output.worker_url == "https://surefoot-worker-123.us-central1.run.app"

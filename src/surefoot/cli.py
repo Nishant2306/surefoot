@@ -14,8 +14,9 @@ from contextlib import asynccontextmanager
 
 import httpx
 
-from .adapters.memory import MemoryArtifacts, MemoryQueue, MemoryStore, SystemClock
+from .adapters.memory import MemoryArtifacts, MemoryDemo, MemoryQueue, MemoryStore, SystemClock
 from .config import FIXTURE, ConfigError, make_model, parse_tokens
+from .demo import Demo
 from .engine import Engine
 from .local import KillOnce, LocalRunner
 from .ports import ModelClient
@@ -74,8 +75,11 @@ def serve(model: str, port: int) -> int:
                 worker.cancel()
 
     token, entry = new_token("local")
-    print(f"API docs: http://127.0.0.1:{port}/docs\nAccess token for this session: {token}")
-    uvicorn.run(create_api(engine, parse_tokens(entry)), port=port, log_level="warning")
+    visits = MemoryDemo()
+    app = create_api(engine, parse_tokens(entry), lambda e: Demo(e, visits, FIXTURE))
+    print(f"Demo page: http://127.0.0.1:{port}\nAPI docs: http://127.0.0.1:{port}/docs")
+    print(f"Access token for this session: {token}")
+    uvicorn.run(app, port=port, log_level="warning")
     return 0
 
 
@@ -103,7 +107,7 @@ async def demo(kill: StageId | None, model: str, workflow: WorkflowId) -> int:
             f"{run.usage.input_tokens} tokens in, {run.usage.output_tokens} out\n"
         )
         if run.published:
-            print(await engine.get_brief(owner="demo", run_id=run.id))
+            print(await engine.get_markdown(owner="demo", run_id=run.id))
         return 0 if run.status in (RunStatus.SUCCEEDED, RunStatus.NEEDS_REVIEW) else 1
 
 

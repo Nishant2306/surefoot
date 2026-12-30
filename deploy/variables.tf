@@ -39,3 +39,12 @@ variable "model" {
   type        = string
   default     = "gemini"
 }
+
+variable "demo" {
+  description = "How many runs the public demo allows in a day. Set runs_per_day to 0 to close it."
+  type = object({
+    runs_per_day     = number
+    runs_per_visitor = number
+  })
+  default = { runs_per_day = 40, runs_per_visitor = 5 }
+}

@@ -1,7 +1,7 @@
 """Interfaces between the harness and the outside world.
 
-The engine only sees these. Tests and local runs use the in-memory versions; the
-cloud deployment will supply Firestore, Cloud Tasks and Cloud Storage versions.
+The engine only sees these. Tests and local runs use the in-memory versions. The cloud
+deployment uses Firestore and Cloud Tasks.
 """
 
 from __future__ import annotations

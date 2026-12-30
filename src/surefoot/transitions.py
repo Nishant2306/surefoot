@@ -16,6 +16,7 @@ from .state import (
     AttemptOutcome,
     DispatchIntent,
     ErrorCode,
+    Kill,
     Lease,
     Limits,
     Run,
@@ -63,6 +64,8 @@ class Rejection(StrEnum):
     NOT_READY = "not_ready"
     STALE_ATTEMPT = "stale_attempt"
     BUDGET_EXHAUSTED = "budget_exhausted"
+    STAGE_FINISHED = "stage_finished"
+    ALREADY_KILLED = "already_killed"
 
 
 class TransitionRejected(Exception):
@@ -208,6 +211,31 @@ def cancel(run: Run, *, now: datetime) -> Run:
     if run.status.terminal:
         raise TransitionRejected(Rejection.RUN_FINISHED)
     return _finish(run, RunStatus.CANCELED, now)
+
+
+def request_kill(run: Run, stage_id: StageId, *, now: datetime) -> Run:
+    """Order the loss of the worker on a stage's current attempt, or its next one."""
+    _require_live(run, now)
+    if run.kill is not None:
+        raise TransitionRejected(Rejection.ALREADY_KILLED)
+    stage = run.stages.get(stage_id)
+    if stage is None or stage.status not in (
+        StageStatus.BLOCKED,
+        StageStatus.READY,
+        StageStatus.LEASED,
+    ):
+        raise TransitionRejected(Rejection.STAGE_FINISHED)
+    attempt = len(stage.attempts) + (stage.status is not StageStatus.LEASED)
+    return run.model_copy(update={"kill": Kill(stage=stage_id, attempt=attempt)})
+
+
+def kill_is_due(run: Run, stage_id: StageId, attempt: int) -> bool:
+    return run.kill is not None and (run.kill.stage, run.kill.attempt) == (stage_id, attempt)
+
+
+def land_kill(run: Run, *, now: datetime) -> Run:
+    assert run.kill is not None
+    return run.model_copy(update={"kill": run.kill.model_copy(update={"landed_at": now})})
 
 
 def mark_dispatched(run: Run, intent: DispatchIntent, *, now: datetime) -> Run:

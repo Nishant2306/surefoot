@@ -217,3 +217,27 @@ async def test_killing_a_worker_process_loses_only_its_own_stage() -> None:
         print(f"dead worker noticed after {noticed:.1f}s with a {LEASE_SECONDS}s lease")
         assert noticed < LEASE_SECONDS + 5
         assert (await system.client.get(f"/runs/{run_id}/artifact")).is_success
+
+
+async def test_the_kill_button_ends_a_real_process() -> None:
+    async with cloud() as system:
+        reply = await system.client.post("/demo/runs", headers={"Idempotency-Key": "k" * 16})
+        assert reply.status_code == 202, reply.text
+        address = f"/demo/runs/{reply.json()['id']}"
+        ordered = await system.client.post(f"{address}/kill", json={"stage": "draft"})
+        assert ordered.status_code == 200, ordered.text
+
+        run = reply.json()
+        async with asyncio.timeout(45):
+            while not finished(run):
+                await asyncio.sleep(0.2)
+                run = (await system.client.get(address)).json()
+        exits = [process.poll() for process in system.workers.values()]
+        assert sorted(exits, key=str) == [1, None]  # One died of the kill. One is still up.
+        assert run["status"] == "succeeded", run
+        assert [a["outcome"] for a in stage(run, "draft")["attempts"]] == [
+            "lease_expired",
+            "succeeded",
+        ]
+        assert run["kill"]["landed_at"]
+        assert (await system.client.get(f"{address}/brief")).is_success

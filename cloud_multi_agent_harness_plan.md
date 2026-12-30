@@ -37,13 +37,20 @@
 - Two writers updating one run on real Firestore, 12 writes measured from a laptop: median 141 ms with transactions, 195 ms with check-and-set. Both are far below the 15-second lease.
 - Still to confirm in the cloud: recovery from a killed worker. Cloud Run has no command to kill one instance, so this comes with the kill button in step 5.
 
+**Changed in step 5.**
+
+- Each worker now runs one stage at a time. Otherwise one kill could take out another visitor's stage in the same process.
+- The kill lands at the hardest moment: the stage's work is done and stored, but not recorded. The same atomic write that would record the result decides which one wins.
+- Demo runs use a 6-second lease, so visitors see recovery in seconds.
+- The demo has one sample issue. More arrive with the evaluation set in step 6.
+
 **Build steps.**
 
 1. Crash-tolerant engine, sample workflow and tests, all local. *Done.*
 2. Ollama and Gemini adapters, plus the single-agent baseline. *Done.*
 3. HTTP API, and Firestore and Cloud Tasks adapters tested against the same rules as the in-memory ones. Add lease renewal, so a lost worker is noticed in seconds. *Done.*
 4. Deployment to Google Cloud with Terraform. *Done.*
-5. Public demo page with the kill-a-worker button.
+5. Public demo page with the kill-a-worker button. *Built and tested locally.*
 6. Evaluation on about 25 issues, results write-up and demo recording.
 
 ## 1. What to build

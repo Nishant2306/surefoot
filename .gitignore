@@ -15,5 +15,5 @@ build/
 !.env.example
 *.tfstate*
 .terraform/
-.claude/settings.local.json
+.claude/
 *.tfvars

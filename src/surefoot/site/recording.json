@@ -1,0 +1,242 @@
+{
+ "recorded_at": "2026-12-30T00:57:00.888819Z",
+ "run": {
+  "id": "77abec3ee693424e8b131a2ea1dbae4e",
+  "status": "succeeded",
+  "error": null,
+  "workflow": "team",
+  "workflow_version": "brief-2",
+  "snapshot_id": "invoice-export",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "created_at": "2026-12-30T00:56:49.547381Z",
+  "deadline": "2026-12-30T00:58:49.547381Z",
+  "finished_at": "2026-12-30T00:57:00.888819Z",
+  "stages": [
+   {
+    "id": "plan",
+    "status": "succeeded",
+    "attempts": [
+     {
+      "started_at": "2026-12-30T00:56:49.625799Z",
+      "ended_at": "2026-12-30T00:56:50.863054Z",
+      "outcome": "succeeded",
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "requirements",
+    "status": "succeeded",
+    "attempts": [
+     {
+      "started_at": "2026-12-30T00:56:50.863054Z",
+      "ended_at": "2026-12-30T00:56:52.024244Z",
+      "outcome": "succeeded",
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "repository",
+    "status": "succeeded",
+    "attempts": [
+     {
+      "started_at": "2026-12-30T00:56:50.867598Z",
+      "ended_at": "2026-12-30T00:56:56.869775Z",
+      "outcome": "lease_expired",
+      "error": "worker_lost"
+     },
+     {
+      "started_at": "2026-12-30T00:56:56.870287Z",
+      "ended_at": "2026-12-30T00:56:58.156189Z",
+      "outcome": "succeeded",
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "draft",
+    "status": "succeeded",
+    "attempts": [
+     {
+      "started_at": "2026-12-30T00:56:58.244425Z",
+      "ended_at": "2026-12-30T00:57:00.051590Z",
+      "outcome": "succeeded",
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "review",
+    "status": "succeeded",
+    "attempts": [
+     {
+      "started_at": "2026-12-30T00:57:00.157225Z",
+      "ended_at": "2026-12-30T00:57:00.888819Z",
+      "outcome": "succeeded",
+      "error": null
+     }
+    ]
+   },
+   {
+    "id": "revise",
+    "status": "skipped",
+    "attempts": []
+   },
+   {
+    "id": "final_review",
+    "status": "skipped",
+    "attempts": []
+   }
+  ],
+  "model_calls": 6,
+  "usage": {
+   "input_tokens": 4594,
+   "output_tokens": 1571,
+   "reported_calls": 5
+  },
+  "has_brief": true,
+  "lease_seconds": 6.0,
+  "kill": {
+   "stage": "repository",
+   "attempt": 1,
+   "landed_at": "2026-12-30T00:56:52.267302Z"
+  }
+ },
+ "brief": {
+  "title": "Let users export filtered invoices to CSV",
+  "draft": false,
+  "summary": "Engineering brief to add a CSV export feature for filtered invoices, ensuring it respects active filters, ignores pagination to include all matching invoices, and strictly maintains customer isolation.",
+  "requirements": [
+   {
+    "text": "The existing list_invoices function filters invoices by customer_id, status, issued_after, and issued_before, and paginates results with a fixed page size of 50.",
+    "kind": "fact",
+    "citations": [
+     {
+      "path": "src/invoices/service.py",
+      "start": 16,
+      "end": 24,
+      "lines": [
+       "def list_invoices(customer_id: str, filters: InvoiceFilter, page: int = 1) -> list[Invoice]:",
+       "    query = Invoice.query.where(Invoice.customer_id == customer_id)",
+       "    if filters.status:",
+       "        query = query.where(Invoice.status == filters.status)",
+       "    if filters.issued_after:",
+       "        query = query.where(Invoice.issued_on >= filters.issued_after)",
+       "    if filters.issued_before:",
+       "        query = query.where(Invoice.issued_on < filters.issued_before)",
+       "    return query.order_by(Invoice.issued_on.desc()).page(page, PAGE_SIZE)"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "The exported CSV must respect active filters and include every matching invoice without pagination limits.",
+    "kind": "proposal",
+    "citations": []
+   },
+   {
+    "text": "Customers must never see another customer's invoices.",
+    "kind": "proposal",
+    "citations": []
+   }
+  ],
+  "affected_components": [
+   {
+    "text": "The invoice query and filtering logic is implemented in src/invoices/service.py within the list_invoices function and InvoiceFilter dataclass.",
+    "kind": "fact",
+    "citations": [
+     {
+      "path": "src/invoices/service.py",
+      "start": 9,
+      "end": 24,
+      "lines": [
+       "@dataclass",
+       "class InvoiceFilter:",
+       "    status: str | None = None",
+       "    issued_after: date | None = None",
+       "    issued_before: date | None = None",
+       "",
+       "",
+       "def list_invoices(customer_id: str, filters: InvoiceFilter, page: int = 1) -> list[Invoice]:",
+       "    query = Invoice.query.where(Invoice.customer_id == customer_id)",
+       "    if filters.status:",
+       "        query = query.where(Invoice.status == filters.status)",
+       "    if filters.issued_after:",
+       "        query = query.where(Invoice.issued_on >= filters.issued_after)",
+       "    if filters.issued_before:",
+       "        query = query.where(Invoice.issued_on < filters.issued_before)",
+       "    return query.order_by(Invoice.issued_on.desc()).page(page, PAGE_SIZE)"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "The invoices router is defined in src/invoices/routes.py using FastAPI and depends on current_customer for authorization.",
+    "kind": "fact",
+    "citations": [
+     {
+      "path": "src/invoices/routes.py",
+      "start": 1,
+      "end": 15,
+      "lines": [
+       "from fastapi import APIRouter, Depends",
+       "",
+       "from .auth import current_customer",
+       "from .service import InvoiceFilter, list_invoices",
+       "",
+       "router = APIRouter()",
+       "",
+       "",
+       "@router.get(\"/invoices\")",
+       "def get_invoices(",
+       "    filters: InvoiceFilter = Depends(),",
+       "    page: int = 1,",
+       "    customer=Depends(current_customer),",
+       "):",
+       "    return list_invoices(customer.id, filters, page=page)"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "Existing tests for invoices are located in tests/test_invoices.py and verify filtering by status and customer isolation.",
+    "kind": "fact",
+    "citations": [
+     {
+      "path": "tests/test_invoices.py",
+      "start": 1,
+      "end": 8,
+      "lines": [
+       "def test_filters_by_status(client, invoices):",
+       "    response = client.get(\"/invoices?status=paid\")",
+       "    assert {row[\"status\"] for row in response.json()} == {\"paid\"}",
+       "",
+       "",
+       "def test_only_returns_own_invoices(client, other_customers_invoice):",
+       "    response = client.get(\"/invoices\")",
+       "    assert other_customers_invoice.id not in {row[\"id\"] for row in response.json()}"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "We propose adding a new CSV export endpoint in src/invoices/routes.py that utilizes a new service method or modified list_invoices logic without pagination to fetch all matching records for the authenticated customer.",
+    "kind": "proposal",
+    "citations": []
+   }
+  ],
+  "test_plan": [
+   {
+    "text": "We propose adding comprehensive tests in tests/test_invoices.py to verify that the CSV export endpoint respects filters, bypasses pagination limits, and strictly enforces customer isolation.",
+    "kind": "proposal",
+    "citations": []
+   }
+  ],
+  "open_questions": [
+   "What are the specific fields that need to be included in the exported CSV file for invoices?",
+   "Are there any specific permission checks or role restrictions required beyond ensuring customers only see their own invoices?",
+   "We do not know the exact CSV format or headers expected by the finance users."
+  ]
+ }
+}

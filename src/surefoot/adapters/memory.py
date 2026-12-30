@@ -9,8 +9,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
+from ..demo import Day
 from ..ports import IdempotencyConflict, NotFound, Task, TooManyActiveRuns
 from ..state import ArtifactRef, Run
 
@@ -91,6 +92,23 @@ class MemoryStore:
             raise NotFound(run_id)
         version, document = self._runs[run_id]
         return version, Run.model_validate_json(document)
+
+
+class MemoryDemo:
+    def __init__(self) -> None:
+        self._days: dict[date, Day] = {}
+        self._open = True
+
+    async def change_day(self, day: date, change: Callable[[Day], Day]) -> Day:
+        # No await in here, so this is one atomic step.
+        self._days[day] = change(self._days.get(day) or Day())
+        return self._days[day]
+
+    async def is_open(self) -> bool:
+        return self._open
+
+    async def set_open(self, value: bool) -> None:
+        self._open = value
 
 
 class MemoryQueue:

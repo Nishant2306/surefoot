@@ -10,7 +10,7 @@ The sample workflow turns a software issue into an engineering brief. A planner 
 two specialists that work in parallel, a writer merges their findings, and a reviewer
 checks them. Every factual claim cites real lines in the repository snapshot.
 
-> **Status:** the API and worker run on Google Cloud. A public demo page is next. See the [plan](cloud_multi_agent_harness_plan.md).
+> **Status:** the API, workers and demo page run on Google Cloud. An evaluation is next. See the [plan](cloud_multi_agent_harness_plan.md).
 
 ## Try it
 
@@ -63,8 +63,8 @@ same engine, so comparing them shows what delegation adds.
 surefoot serve
 ```
 
-This runs the API and a worker in one process and prints an access token. Open
-<http://127.0.0.1:8000/docs> to try it.
+This runs the demo page, the API and a worker in one process, and prints an access token. Open
+<http://127.0.0.1:8000> for the page, or `/docs` for the API.
 
 | Request | What it does |
 | --- | --- |
@@ -79,6 +79,19 @@ the worker gets the model key.
 ### On Google Cloud
 
 [`deploy/`](deploy/README.md) has the Terraform files and a step-by-step guide.
+
+### The public demo
+
+Visitors start a run on a sample issue, watch it, and kill the worker behind any agent. The
+worker's process really exits, after its work is done and before the result is recorded. One
+atomic write decides whether the kill or the result wins.
+
+Each visitor gets 5 runs a day and everyone shares 40. The page then offers a recorded run.
+Visitors cannot send their own text. The owner can switch live runs off at any time:
+
+```
+curl -X PUT URL/demo -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" -d '{"open": false}'
+```
 
 ## How it stays upright
 

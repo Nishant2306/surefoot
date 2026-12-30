@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Surefoot: kill a worker, the run keeps going</title>
+  <meta name="description" content="A live multi-agent run on Google Cloud. Kill a worker while it works and watch another take over.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <span class="name">Surefoot</span>
+    <a href="https://github.com/Nishant2306/surefoot">Source code on GitHub</a>
+  </header>
+
+  <main>
+    <h1><span>Kill a worker.</span> <span>The run keeps going.</span></h1>
+    <p class="lead">Five AI agents turn a feature request into an engineering brief, live on Google Cloud.
+      Start a run, then kill the worker behind any of them. Another one takes over, and finished work is never redone.</p>
+
+    <div class="controls">
+      <button id="start" class="go" type="button">Start a live run</button>
+      <button id="replay" class="quiet" type="button" hidden>Replay the recorded run</button>
+      <p id="allowance" class="note"></p>
+    </div>
+
+    <section class="wall" aria-labelledby="status">
+      <p id="status" role="status">Loading the recorded run.</p>
+      <div class="route">
+        <div id="rows" class="rows"></div>
+        <svg id="ropes" role="img" aria-label="Chart of the run over time. The list of events below says the same in words."></svg>
+      </div>
+      <p class="key">The run starts at the bottom and climbs. Time goes from left to right.
+        A bolt marks saved work, so a fall never goes further than the last one.</p>
+    </section>
+
+    <div class="columns">
+      <section aria-labelledby="log-title">
+        <h2 id="log-title">What happened</h2>
+        <ol id="log" class="log"></ol>
+      </section>
+      <section aria-labelledby="brief-title">
+        <h2 id="brief-title">The brief they wrote</h2>
+        <div id="brief" class="brief"></div>
+      </section>
+    </div>
+
+    <section class="facts" aria-labelledby="facts-title">
+      <h2 id="facts-title">What is real here</h2>
+      <dl>
+        <div>
+          <dt>The kill is a crash</dt>
+          <dd>The worker’s process ends with its answer finished but not saved. It leaves the time of
+            death for this chart, but recovery never reads it. The system finds out only when the worker stops renewing its
+            claim on the work, which lasts a few seconds.</dd>
+        </div>
+        <div>
+          <dt>Saved work stays saved</dt>
+          <dd>Each result is recorded in the same single write that unlocks the next agent. A crash can fall before that
+            write or after it, never halfway.</dd>
+        </div>
+        <div>
+          <dt>The facts are checked</dt>
+          <dd>Every statement about the code must cite lines that exist. Open a citation in the brief to read them.</dd>
+        </div>
+      </dl>
+    </section>
+  </main>
+
+  <footer>
+    <p>The feature request and its code are invented for this demo. Live runs use Gemini and are limited each day.
+      Visitors are counted with a scrambled form of their address that is deleted within days.</p>
+  </footer>
+</body>
+</html>

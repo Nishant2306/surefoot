@@ -1,0 +1,65 @@
+// The page's reading of a run. Run with: node --test tests/page/
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+import { NAMES, at, events, headline, stateOf } from "../../src/surefoot/site/run.js";
+
+const recording = JSON.parse(readFileSync(new URL("../../src/surefoot/site/recording.json", import.meta.url)));
+const { run } = recording;
+const since = (time) => (Date.parse(time) - Date.parse(run.created_at)) / 1000;
+const end = since(run.finished_at);
+const died = since(run.kill.landed_at);
+const killed = run.stages.find((s) => s.id === run.kill.stage);
+const words = (now) => events(run, at(run, now)).map((e) => e[1]).join("\n");
+const seen = (now) => at(run, now).stages.find((s) => s.id === killed.id);
+
+test("the recording is a real run that lost a worker and succeeded", () => {
+  assert.equal(run.status, "succeeded");
+  assert.match(run.model, /^gemini:/);
+  assert.equal(killed.attempts.length, 2);
+  assert.ok(recording.brief.requirements.length > 0);
+});
+
+test("nothing is shown before it happened", () => {
+  for (let now = 0; now <= end; now += 0.05) {
+    const moment = at(run, now);
+    for (const stage of moment.stages) {
+      for (const a of stage.attempts) {
+        for (const time of [a.start, a.end, a.died]) assert.ok(time === null || time <= now);
+        assert.equal(a.outcome === null, a.end === null);
+      }
+    }
+    assert.ok(events(run, moment).every(([time]) => time <= now));
+  }
+});
+
+test("a dead worker is dead first and noticed later", () => {
+  assert.equal(stateOf(seen(died - 0.01)), "Working");
+  assert.equal(stateOf(seen(died + 0.01)), "Worker is dead");
+  assert.ok(!words(died + 0.01).includes("has not renewed"));
+  assert.ok(words(end).includes("has not renewed"));
+  assert.equal(stateOf(seen(end)), "Done by a new worker");
+});
+
+test("events are in order and end with the outcome", () => {
+  const list = events(run, at(run, Infinity));
+  assert.deepEqual(list.map((e) => e[0]), list.map((e) => e[0]).toSorted((a, b) => a - b));
+  assert.equal(list.at(-1)[1], headline(run));
+  assert.match(headline(run), /despite losing a worker\. Only its part ran again\./);
+});
+
+test("a second pass is hidden until the reviewer asks for one", () => {
+  const ids = at(run, end).stages.map((s) => s.id);
+  assert.deepEqual(ids, ["plan", "requirements", "repository", "draft", "review"]);
+});
+
+test("every ending has its own words", () => {
+  const ended = (changes) => headline({ ...run, kill: null, ...changes });
+  assert.match(ended({}), /^Finished in [\d.]+ s\.$/);
+  assert.match(ended({ status: "needs_review" }), /draft/);
+  assert.match(ended({ status: "failed", error: "model_transient" }), /model was unavailable/);
+  assert.match(ended({ status: "timed_out" }), /time limit/);
+  assert.match(ended({ status: "canceled", error: null }), /cancelled/);
+  assert.ok(run.stages.every((s) => NAMES[s.id]));
+});

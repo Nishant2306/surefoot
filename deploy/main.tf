@@ -44,6 +44,14 @@ resource "google_firestore_field" "unsearched" {
   index_config {}
 }
 
+# Counters of demo use hold hashed visitor addresses. Firestore deletes them after two days.
+resource "google_firestore_field" "demo_days_expire" {
+  database   = google_firestore_database.runs.name
+  collection = "demo_days"
+  field      = "expires_at"
+  ttl_config {}
+}
+
 resource "google_artifact_registry_repository" "images" {
   repository_id = "surefoot"
   location      = var.region
@@ -149,7 +157,7 @@ resource "google_cloud_tasks_queue" "stages" {
   depends_on = [google_project_service.enabled]
 
   rate_limits {
-    max_concurrent_dispatches = 8
+    max_concurrent_dispatches = 4
     max_dispatches_per_second = 5
   }
 
@@ -179,6 +187,20 @@ resource "google_cloud_scheduler_job" "sweep" {
   }
 }
 
+# An idle copy is kept for up to 15 minutes. Asking for the page more often than that usually
+# keeps one ready, so visitors do not wait for it to start.
+resource "google_cloud_scheduler_job" "keep_ready" {
+  count            = local.deployed ? 1 : 0
+  name             = "surefoot-keep-ready"
+  region           = var.region
+  schedule         = "*/10 * * * *"
+  attempt_deadline = "30s"
+  http_target {
+    http_method = "GET"
+    uri         = "${google_cloud_run_v2_service.api[0].uri}/health"
+  }
+}
+
 resource "google_cloud_run_v2_service" "worker" {
   count               = local.deployed ? 1 : 0
   name                = local.worker_name
@@ -189,10 +211,10 @@ resource "google_cloud_run_v2_service" "worker" {
   template {
     service_account                  = google_service_account.worker.email
     timeout                          = "600s" # As long as Cloud Tasks waits for an answer.
-    max_instance_request_concurrency = 4
+    max_instance_request_concurrency = 1      # So a killed worker loses only its own stage.
     scaling {
       min_instance_count = 0
-      max_instance_count = 2 # One can die while the other carries on.
+      max_instance_count = 4 # Two runs at once, each with two specialists.
     }
     containers {
       image = var.image
@@ -253,7 +275,10 @@ resource "google_cloud_run_v2_service" "api" {
         startup_cpu_boost = true
       }
       dynamic "env" {
-        for_each = merge(local.settings, { SUREFOOT_API_TOKENS = var.api_tokens })
+        for_each = merge(local.settings, {
+          SUREFOOT_API_TOKENS = var.api_tokens
+          SUREFOOT_DEMO       = jsonencode(var.demo)
+        })
         content {
           name  = env.key
           value = env.value

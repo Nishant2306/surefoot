@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 from collections.abc import AsyncIterator
@@ -13,6 +14,7 @@ import httpx
 from .adapters import gemini, ollama
 from .adapters.fake_model import FakeModel, invoice_export_script
 from .adapters.memory import SystemClock
+from .demo import Demo, DemoLimits
 from .engine import Engine
 from .ports import ModelClient
 from .snapshot import load_snapshot
@@ -86,6 +88,25 @@ def parse_tokens(text: str) -> dict[str, str]:
     return tokens
 
 
+def _end_process() -> None:
+    """Die as a crash would: no cleanup, no reply, and nothing told to anyone."""
+    logging.shutdown()  # Only so that the reason is in the logs.
+    os._exit(1)
+
+
+def cloud_demo(engine: Engine) -> Demo:
+    from .adapters.firestore import FirestoreDemo, FirestoreStore
+
+    assert isinstance(engine.store, FirestoreStore)
+    limits = setting("SUREFOOT_DEMO")
+    return Demo(
+        engine,
+        FirestoreDemo(engine.store.client),
+        FIXTURE,
+        DemoLimits.model_validate_json(limits) if limits else DemoLimits(),
+    )
+
+
 @asynccontextmanager
 async def cloud_engine(*, runs_stages: bool) -> AsyncIterator[Engine]:
     """An engine backed by Firestore and Cloud Tasks. Only a worker runs stages."""
@@ -124,6 +145,7 @@ async def cloud_engine(*, runs_stages: bool) -> AsyncIterator[Engine]:
                 clock=SystemClock(),
                 limits=limits,
                 model_timeout_seconds=model_timeout,
+                die=_end_process,
             )
         finally:
             database.close()

@@ -8,12 +8,12 @@ Nothing runs while idle.
 | --- | --- | --- |
 | Reachable from | The internet, with an access token | Cloud Tasks and Cloud Scheduler only |
 | Can read the model key | No | Yes |
-| Most copies at once | 1 | 2 |
+| Most copies at once | 1 | 4, one stage each |
 
 ## Cost
 
 Light use should fit Google's [free allowances](https://docs.cloud.google.com/free/docs/free-cloud-features).
-If someone kept every copy busy all month, Cloud Run could cost roughly $200, so set a **spend
+If someone kept every copy busy all month, Cloud Run could cost roughly $330, so set a **spend
 cap**: Billing, Budgets & caps, Create new, Spend cap enforcement, then pick this project and
 Cloud Run. A cap is not instant, and it does not cover the other services.
 
@@ -77,6 +77,9 @@ repository's top folder.
 To release a new version, repeat steps 5 and 6. To remove everything, including stored runs, run
 `terraform -chdir=deploy destroy`. Google blocks a deleted queue's name for several days, so
 deploying again soon after needs a different queue name.
+
+The public demo's daily limits are the `demo` variable in `variables.tf`. The main README shows how
+to switch live runs off at once. `python deploy/record.py API_URL` replaces the page's recorded run.
 
 Terraform's state stays on your machine and is not in Git. Keep it: without it, Terraform no longer
 knows what it created.

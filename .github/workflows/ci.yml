@@ -25,6 +25,7 @@ jobs:
       - run: ruff format --check .
       - run: mypy
       - run: pytest -m "not emulator" --cov --cov-fail-under=90
+      - run: node --test tests/page/run.test.mjs
 
   cloud:
     runs-on: ubuntu-latest

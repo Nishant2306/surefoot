@@ -49,7 +49,7 @@ async def test_happy_path_publishes_a_cited_brief(make: MakeHarness) -> None:
     assert run.status is RunStatus.SUCCEEDED
     assert [r.stage for r in harness.model.requests].count(StageId.PLAN) == 1
     assert run.model_calls == run.usage.reported_calls == 5
-    brief = await harness.engine.get_brief(owner=OWNER, run_id=run.id)
+    brief = await harness.engine.get_markdown(owner=OWNER, run_id=run.id)
     assert "`src/invoices/routes.py:11`" in brief
     assert "Draft" not in brief
 
@@ -200,7 +200,7 @@ async def test_brief_that_fails_twice_is_a_labelled_draft(make: MakeHarness) -> 
     harness = make({StageId.REVIEW: [rejected], StageId.FINAL_REVIEW: [rejected]})
     run = await harness.run()
     assert run.status is RunStatus.NEEDS_REVIEW
-    assert "**Draft.**" in await harness.engine.get_brief(owner=OWNER, run_id=run.id)
+    assert "**Draft.**" in await harness.engine.get_markdown(owner=OWNER, run_id=run.id)
 
 
 async def test_cancel_during_a_model_call_discards_the_result(make: MakeHarness) -> None:
@@ -291,7 +291,7 @@ async def test_other_owners_cannot_see_or_cancel_a_run(make: MakeHarness) -> Non
     for attempt in (
         harness.engine.get_run(owner="mallory", run_id=run.id),
         harness.engine.cancel(owner="mallory", run_id=run.id),
-        harness.engine.get_brief(owner="mallory", run_id=run.id),
+        harness.engine.get_markdown(owner="mallory", run_id=run.id),
         harness.engine.get_run(owner=OWNER, run_id="missing"),
     ):
         with pytest.raises(NotFound):
@@ -303,7 +303,7 @@ async def test_unfinished_run_has_no_brief(make: MakeHarness) -> None:
     harness = make()
     run = await harness.submit()
     with pytest.raises(NotFound):
-        await harness.engine.get_brief(owner=OWNER, run_id=run.id)
+        await harness.engine.get_markdown(owner=OWNER, run_id=run.id)
 
 
 @pytest.mark.parametrize("issue", ["", "  \n", "x" * 20_001])

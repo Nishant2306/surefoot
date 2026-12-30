@@ -30,6 +30,7 @@ from .ports import (
     StateStore,
     Task,
     TaskQueue,
+    WorkerKilled,
 )
 from .snapshot import Snapshot, load_snapshot
 from .state import ErrorCode, Limits, Run, RunStatus, StageId, Usage, WorkflowId
@@ -54,6 +55,10 @@ class NoFaults:
         return None
 
 
+def _lose_worker() -> None:
+    raise WorkerKilled
+
+
 def _new_id() -> str:
     return uuid.uuid4().hex
 
@@ -69,6 +74,7 @@ class Engine:
     max_active_runs: int = 2
     model_timeout_seconds: float = 30
     faults: FaultInjector = field(default_factory=NoFaults)
+    die: Callable[[], None] = _lose_worker  # In the cloud, this ends the process.
     load_snapshot: Callable[[str], Snapshot] = load_snapshot
     new_id: Callable[[], str] = _new_id
     jitter: Callable[[], float] = random.random
@@ -125,17 +131,24 @@ class Engine:
         except TransitionRejected:
             return await self.store.get(run_id)
 
-    async def get_brief(self, *, owner: str, run_id: str) -> str:
-        """The published brief as Markdown."""
+    async def request_kill(self, *, owner: str, run_id: str, stage: StageId) -> Run:
+        """Lose the worker on this stage, once, just before it records its result."""
+        await self.get_run(owner=owner, run_id=run_id)
+        return await self.store.mutate(
+            run_id, lambda r: transitions.request_kill(r, stage, now=self.clock.now())
+        )
+
+    async def get_brief(self, *, owner: str, run_id: str) -> tuple[Brief, Snapshot, bool]:
+        """The published brief, the files it cites, and whether it is still a draft."""
         run = await self.get_run(owner=owner, run_id=run_id)
         if run.published is None:
             raise NotFound(run_id)
         brief = Brief.model_validate_json(await self.artifacts.get(run.published))
-        return render_brief(
-            brief,
-            self.load_snapshot(run.snapshot_id),
-            draft=run.status is RunStatus.NEEDS_REVIEW,
-        )
+        return brief, self.load_snapshot(run.snapshot_id), run.status is RunStatus.NEEDS_REVIEW
+
+    async def get_markdown(self, *, owner: str, run_id: str) -> str:
+        brief, snapshot, draft = await self.get_brief(owner=owner, run_id=run_id)
+        return render_brief(brief, snapshot, draft=draft)
 
     # --- worker operations ---
 
@@ -196,7 +209,7 @@ class Engine:
                 raise RuntimeError(f"{task.stage} started before {stage} finished")
             return schema.model_validate_json(await self.artifacts.get(ref))
 
-        fail = partial(self._fail, task, token)
+        fail = partial(self._fail, task, token, attempt)
         try:
             work = run_stage(
                 StageContext(
@@ -214,8 +227,9 @@ class Engine:
                 result.output.model_dump_json().encode(),
             )
             self.faults.check(FaultPoint.AFTER_ARTIFACT, task.stage, attempt)
-            run = await self.store.mutate(
-                task.run_id,
+            run = await self._record(
+                task,
+                attempt,
                 lambda r: transitions.complete(
                     r,
                     task.stage,
@@ -312,6 +326,7 @@ class Engine:
         self,
         task: StageTask,
         token: str,
+        attempt: int,
         code: ErrorCode,
         retryable: bool,
         usage: Usage,
@@ -319,8 +334,9 @@ class Engine:
     ) -> str:
         jitter = self.jitter()
         try:
-            run = await self.store.mutate(
-                task.run_id,
+            run = await self._record(
+                task,
+                attempt,
                 lambda r: transitions.fail_attempt(
                     r,
                     task.stage,
@@ -337,6 +353,24 @@ class Engine:
             return rejected.reason.value
         await self._dispatch(run)
         return code.value
+
+    async def _record(self, task: StageTask, attempt: int, change: Callable[[Run], Run]) -> Run:
+        """Write an attempt's outcome, unless this worker has been ordered to die first.
+
+        One atomic write decides which it is, so a kill either lands with the result still
+        unrecorded, or arrives after the stage has finished and is refused.
+        """
+
+        def apply(run: Run) -> Run:
+            if transitions.kill_is_due(run, task.stage, attempt):
+                return transitions.land_kill(run, now=self.clock.now())
+            return change(run)
+
+        run = await self.store.mutate(task.run_id, apply)
+        if transitions.kill_is_due(run, task.stage, attempt):
+            log.warning("worker killed on request: %s", task.name)
+            self.die()
+        return run
 
     async def _dispatch(self, run: Run) -> None:
         """Send the run's outbox to the queue. Anything that fails stays for recovery."""

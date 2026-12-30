@@ -141,6 +141,18 @@ class DispatchIntent(Frozen):
     not_before: datetime
 
 
+class Kill(Frozen):
+    """An order to lose the worker on one attempt of one stage, for the public demo.
+
+    `landed_at` is only for display. Recovery never reads it: a dead worker is noticed the
+    same way as in a real crash, when its lease runs out.
+    """
+
+    stage: StageId
+    attempt: int
+    landed_at: datetime | None = None
+
+
 class Run(Frozen):
     id: str
     owner: str
@@ -160,3 +172,4 @@ class Run(Frozen):
     model_calls: int = 0
     usage: Usage = Usage()
     published: ArtifactRef | None = None
+    kill: Kill | None = None
