@@ -42,6 +42,7 @@
 - Each worker now runs one stage at a time. Otherwise one kill could take out another visitor's stage in the same process.
 - The kill lands at the hardest moment: the stage's work is done and stored, but not recorded. The same atomic write that would record the result decides which one wins.
 - Demo runs use a 6-second lease, so visitors see recovery in seconds.
+- This project's free tier allows 15 Gemini calls a minute and 500 a day. The demo starts at most 2 runs a minute and 40 a day. A run usually makes 5 or 6 calls and never more than 12, so a full day is usually 200 to 240 calls and at most 480. Google's day starts at midnight Pacific and the demo's at midnight UTC, so one Google day can hold runs from two demo days. In the worst case that passes the quota, and live runs fail until it resets.
 - The demo has one sample issue. More arrive with the evaluation set in step 6.
 
 **Build steps.**

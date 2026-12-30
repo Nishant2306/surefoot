@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Sequence
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -25,6 +25,7 @@ FIXTURE = "invoice-export"
 
 
 def make_demo(harness: Harness, **limits: int) -> Demo:
+    limits = {"runs_per_minute": 99, **limits}  # Only its own test cares about this one.
     return Demo(harness.engine, MemoryDemo(), FIXTURE, DemoLimits(**limits))
 
 
@@ -41,23 +42,31 @@ async def start(client: httpx.AsyncClient, key: str, address: str = "1.1.1.1") -
 
 
 @given(
-    st.lists(st.tuples(st.sampled_from("abcd"), st.integers(0, 12))),
+    st.lists(st.tuples(st.sampled_from("abcd"), st.integers(0, 12), st.integers(0, 40))),
     st.integers(0, 8),
     st.integers(0, 4),
+    st.integers(0, 3),
 )
 def test_no_order_of_requests_gets_past_the_limits(
-    requests: Sequence[tuple[str, int]], per_day: int, per_visitor: int
+    requests: Sequence[tuple[str, int, int]], per_day: int, per_visitor: int, per_minute: int
 ) -> None:
-    limits = DemoLimits(runs_per_day=per_day, runs_per_visitor=per_visitor)
-    day = Day()
-    for address, key in requests:
+    limits = DemoLimits(
+        runs_per_day=per_day, runs_per_visitor=per_visitor, runs_per_minute=per_minute
+    )
+    day, now = Day(), datetime(2026, 1, 1, tzinfo=UTC)
+    for address, key, pause in requests:
+        now += timedelta(seconds=pause)
         try:
-            day = admit(day, address=address, key=str(key), limits=limits)
+            day = admit(day, address=address, key=str(key), limits=limits, now=now)
         except Refused:
             continue
-        assert admit(day, address=address, key=str(key), limits=limits) == day  # Never twice.
+        # A repeat never counts twice.
+        assert admit(day, address=address, key=str(key), limits=limits, now=now) == day
     assert len(day.starts) <= per_day
     assert all(day.used_by(address) <= per_visitor for address in "abcd")
+    times = [start.at for start in day.starts.values()]
+    for end in times:
+        assert sum(end - timedelta(minutes=1) < t <= end for t in times) <= per_minute
 
 
 @pytest.mark.parametrize(
@@ -107,6 +116,19 @@ async def test_a_busy_refusal_does_not_use_up_a_run(make: MakeHarness) -> None:
         assert (await start(client, "c")).json()["reason"] == "busy"
         left = (await client.get("/demo", headers={"X-Forwarded-For": "1.1.1.1"})).json()
         assert left["runs_left_for_you"] == 3
+
+
+async def test_new_runs_are_spread_out_to_stay_inside_the_model_quota(make: MakeHarness) -> None:
+    harness = make()
+    demo = make_demo(harness, runs_per_minute=2)
+    async with page(harness, demo) as client:
+        for key in "ab":
+            run_id = (await start(client, key)).json()["id"]
+            await harness.runner.finish(run_id)
+        refused = await start(client, "c", "2.2.2.2")
+        assert (refused.status_code, refused.json()["reason"]) == (429, "busy")
+        harness.clock.advance(60)
+        assert (await start(client, "c", "2.2.2.2")).status_code == 202
 
 
 async def test_only_the_owner_can_use_the_off_switch(make: MakeHarness) -> None:

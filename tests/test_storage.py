@@ -190,12 +190,13 @@ async def test_artifacts_are_written_once(stores: Stores) -> None:
 
 async def test_simultaneous_visitors_cannot_pass_the_daily_limit(stores: Stores) -> None:
     demo = stores[2]
-    limits = DemoLimits(runs_per_day=4, runs_per_visitor=2)
+    limits = DemoLimits(runs_per_day=4, runs_per_visitor=2, runs_per_minute=99)
 
     async def start(n: int) -> bool:
         try:
             await demo.change_day(
-                date(2026, 1, 1), lambda d: admit(d, address=f"v{n}", key=str(n), limits=limits)
+                date(2026, 1, 1),
+                lambda d: admit(d, address=f"v{n}", key=str(n), limits=limits, now=NOW),
             )
             return True
         except Refused:

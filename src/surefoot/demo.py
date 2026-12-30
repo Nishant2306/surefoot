@@ -9,7 +9,7 @@ import hashlib
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from ipaddress import IPv6Address, ip_address
 from typing import Protocol
@@ -32,6 +32,8 @@ RUN_DEADLINE_SECONDS = 120
 class DemoLimits(Frozen):
     runs_per_day: int = Field(default=40, ge=0)
     runs_per_visitor: int = Field(default=5, ge=0)
+    # Gemini's free tier allows 15 calls a minute, and a run usually makes 5 or 6.
+    runs_per_minute: int = Field(default=2, ge=0)
 
 
 class Refusal(StrEnum):
@@ -47,18 +49,23 @@ class Refused(Exception):
         self.reason = reason
 
 
+class Start(Frozen):
+    visitor: str
+    at: datetime
+
+
 class Day(Frozen):
     """One day of demo use. Visitors are kept as salted hashes, never as addresses."""
 
     salt: str = Field(default_factory=lambda: secrets.token_hex(16))
-    # Hash of each request's key, to the visitor who sent it.
-    starts: dict[str, str] = Field(default_factory=dict)
+    starts: dict[str, Start] = Field(default_factory=dict)  # By hash of the request's key.
 
     def visitor(self, address: str) -> str:
         return _hash(self.salt, address)
 
     def used_by(self, address: str) -> int:
-        return list(self.starts.values()).count(self.visitor(address))
+        visitor = self.visitor(address)
+        return sum(start.visitor == visitor for start in self.starts.values())
 
 
 class DemoStore(Protocol):
@@ -71,7 +78,7 @@ class DemoStore(Protocol):
     async def set_open(self, value: bool) -> None: ...
 
 
-def admit(day: Day, *, address: str, key: str, limits: DemoLimits) -> Day:
+def admit(day: Day, *, address: str, key: str, limits: DemoLimits, now: datetime) -> Day:
     """Count one start, or raise `Refused`. Repeating a request never counts twice."""
     if _hash(key) in day.starts:
         return day
@@ -79,7 +86,11 @@ def admit(day: Day, *, address: str, key: str, limits: DemoLimits) -> Day:
         raise Refused(Refusal.DAY_FULL)
     if day.used_by(address) >= limits.runs_per_visitor:
         raise Refused(Refusal.VISITOR_FULL)
-    return day.model_copy(update={"starts": {**day.starts, _hash(key): day.visitor(address)}})
+    recent = [s for s in day.starts.values() if s.at > now - timedelta(minutes=1)]
+    if len(recent) >= limits.runs_per_minute:
+        raise Refused(Refusal.BUSY)
+    start = Start(visitor=day.visitor(address), at=now)
+    return day.model_copy(update={"starts": {**day.starts, _hash(key): start}})
 
 
 def give_back(day: Day, *, key: str) -> Day:
@@ -142,9 +153,10 @@ class Demo:
     async def start(self, *, address: str, key: str) -> Run:
         if not await self.store.is_open():
             raise Refused(Refusal.CLOSED)
-        today = self._today()
+        now = self.engine.clock.now()
+        today = now.date()
         await self.store.change_day(
-            today, lambda d: admit(d, address=address, key=key, limits=self.limits)
+            today, lambda d: admit(d, address=address, key=key, limits=self.limits, now=now)
         )
         try:
             run, _ = await self.engine.submit(

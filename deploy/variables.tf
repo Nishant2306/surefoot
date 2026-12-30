@@ -41,10 +41,11 @@ variable "model" {
 }
 
 variable "demo" {
-  description = "How many runs the public demo allows in a day. Set runs_per_day to 0 to close it."
+  description = "How many runs the public demo allows. Set runs_per_day to 0 to close it."
   type = object({
     runs_per_day     = number
     runs_per_visitor = number
+    runs_per_minute  = number
   })
-  default = { runs_per_day = 40, runs_per_visitor = 5 }
+  default = { runs_per_day = 40, runs_per_visitor = 5, runs_per_minute = 2 }
 }

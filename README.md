@@ -86,7 +86,7 @@ Visitors start a run on a sample issue, watch it, and kill the worker behind any
 worker's process really exits, after its work is done and before the result is recorded. One
 atomic write decides whether the kill or the result wins.
 
-Each visitor gets 5 runs a day and everyone shares 40. The page then offers a recorded run.
+Each visitor gets 5 runs a day and everyone shares 40, with at most 2 new runs a minute. The page then offers a recorded run.
 Visitors cannot send their own text. The owner can switch live runs off at any time:
 
 ```

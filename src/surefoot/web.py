@@ -47,7 +47,7 @@ REFUSALS = {
     Refusal.CLOSED: (503, "Live runs are switched off right now."),
     Refusal.DAY_FULL: (429, "Today's live runs are used up. They reset at midnight UTC."),
     Refusal.VISITOR_FULL: (429, "You have used your live runs for today."),
-    Refusal.BUSY: (429, "Other visitors have runs going. Try again in half a minute."),
+    Refusal.BUSY: (429, "The demo is busy. Try again in a minute."),
 }
 
 # The page loads its own files and one font, and nothing else.
