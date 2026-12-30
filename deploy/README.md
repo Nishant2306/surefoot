@@ -63,7 +63,16 @@ repository's top folder.
    docker push REGISTRY:COMMIT
    ```
 
-6. Add `image = "REGISTRY:COMMIT"` to `terraform.tfvars` and apply again. It prints the API's address.
+6. Add `image = "REGISTRY:COMMIT"` to `terraform.tfvars` and apply again. It prints both addresses.
+
+7. Check it from the outside. This tries to get in without a token, sends a duplicate request and does one real run.
+   It reads your token from `SUREFOOT_TOKEN` in `.env`.
+
+   ```
+   python deploy/check.py API_URL WORKER_URL
+   ```
+
+   Right after the first deployment, the run can take a minute while Google rolls out permissions.
 
 To release a new version, repeat steps 5 and 6. To remove everything, including stored runs, run
 `terraform -chdir=deploy destroy`. Google blocks a deleted queue's name for several days, so

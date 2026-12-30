@@ -10,8 +10,7 @@ The sample workflow turns a software issue into an engineering brief. A planner 
 two specialists that work in parallel, a writer merges their findings, and a reviewer
 checks them. Every factual claim cites real lines in the repository snapshot.
 
-> **Status:** the engine, web API and Google Cloud adapters work and are tested locally
-> against emulators. The deployment and a public demo are next. See the [plan](cloud_multi_agent_harness_plan.md).
+> **Status:** the API and worker run on Google Cloud. A public demo page is next. See the [plan](cloud_multi_agent_harness_plan.md).
 
 ## Try it
 

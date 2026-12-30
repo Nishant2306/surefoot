@@ -27,15 +27,22 @@
 **Changed in step 3.**
 
 - Cloud Storage is gone. Briefs are a few kilobytes, and Firestore can create a document exactly once, so a second storage service added permissions and failure modes for nothing. Revisit if an output could approach Firestore's 1 MiB limit.
-- Run updates use check-and-set instead of Firestore transactions. With two writers on the emulator, transactions took a median of 2 seconds because they lock what they read, and healthy workers lost their leases. Check-and-set took 20 ms. Measure again on real Firestore in step 4.
-- Cloud Tasks has no emulator. The tests use a small stand-in, so its behaviour must be confirmed on the real service in step 4.
+- Run updates use check-and-set instead of Firestore transactions. With two writers on the emulator, transactions took a median of 2 seconds because they lock what they read, and healthy workers lost their leases. Check-and-set took 20 ms. Real Firestore does not have this problem (see step 4), so this choice is about testing, not production speed.
+- Cloud Tasks has no emulator, so the tests use a small stand-in.
+
+**Learned from the first deployment (step 4).**
+
+- A Gemini team run takes 9 to 10 seconds in the cloud, including two at once.
+- The very first run took 69 seconds. Google was still rolling out the permission to call the worker and refused six deliveries. Cloud Tasks kept retrying and the run succeeded.
+- Two writers updating one run on real Firestore, 12 writes measured from a laptop: median 141 ms with transactions, 195 ms with check-and-set. Both are far below the 15-second lease.
+- Still to confirm in the cloud: recovery from a killed worker. Cloud Run has no command to kill one instance, so this comes with the kill button in step 5.
 
 **Build steps.**
 
 1. Crash-tolerant engine, sample workflow and tests, all local. *Done.*
 2. Ollama and Gemini adapters, plus the single-agent baseline. *Done.*
 3. HTTP API, and Firestore and Cloud Tasks adapters tested against the same rules as the in-memory ones. Add lease renewal, so a lost worker is noticed in seconds. *Done.*
-4. Deployment to Google Cloud with Terraform. *Files written and tested without an account; first deployment pending.*
+4. Deployment to Google Cloud with Terraform. *Done.*
 5. Public demo page with the kill-a-worker button.
 6. Evaluation on about 25 issues, results write-up and demo recording.
 

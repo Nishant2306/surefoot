@@ -89,9 +89,9 @@ class FirestoreStore:
         return _parse(await self._runs.document(run_id).get(timeout=CALL_SECONDS))
 
     async def mutate(self, run_id: str, change: Callable[[Run], Run]) -> Run:
-        # Check-and-set instead of a transaction. Transactions lock what they read, so two
-        # workers on one run block each other for seconds, and a healthy worker's lease can
-        # run out while its renewal waits.
+        # Check-and-set instead of a transaction, so that tests on the emulator mean something.
+        # Real Firestore handles both about equally fast, but on the emulator transactions on
+        # one document block each other for seconds, which is long enough to lose a lease.
         ref = self._runs.document(run_id)
         for attempt in range(MAX_ATTEMPTS):
             snap = await ref.get(timeout=CALL_SECONDS)
