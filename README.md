@@ -89,7 +89,7 @@ Visitors start a run on a sample issue, watch it, and kill the worker behind any
 worker's process really exits, after its work is done and before the result is recorded. One
 atomic write decides whether the kill or the result wins.
 
-A short guide opens on a first visit and stays available from "How it works". After a run, a slider
+"How it works" opens a short guide for anyone new to it. After a run, a slider
 goes back through it moment by moment.
 
 Each visitor gets 5 runs a day and everyone shares 40, with at most 2 new runs a minute. The page then offers a recorded run.

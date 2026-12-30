@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { JOBS, NAMES, at, events, headline, stateOf } from "../../src/surefoot/site/run.js";
+import { JOBS, NAMES, at, events, headline, narrate, pace, stateOf } from "../../src/surefoot/site/run.js";
 
 const recording = JSON.parse(readFileSync(new URL("../../src/surefoot/site/recording.json", import.meta.url)));
 const { run } = recording;
@@ -81,15 +81,31 @@ test("every agent in a normal run has a line saying what it does", () => {
   assert.deepEqual(Object.keys(JOBS), at(run, end).stages.map((s) => s.id));
 });
 
-test("the scripts and the guide only point at things the page has", () => {
+test("the script only uses things the page has", () => {
   const site = (name) => readFileSync(new URL(`../../src/surefoot/site/${name}`, import.meta.url), "utf8");
   const html = site("index.html");
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(new Set(ids).size, ids.length, "an id is used twice");
   const used = [
-    ...[...(site("app.js") + site("guide.js")).matchAll(/\$\("([^"]+)"\)/g)].map((m) => m[1]),
-    ...[...html.matchAll(/data-target="#([^"]+)"/g)].map((m) => m[1]),
+    ...[...site("app.js").matchAll(/\$\("([^"]+)"\)/g)].map((m) => m[1]),
   ];
   assert.ok(used.length > 20);
   assert.deepEqual(used.filter((id) => !ids.includes(id)), []);
+});
+
+test("the story of a killed run is told in order", () => {
+  const story = pace(run).map((beat) => beat.words);
+  const told = ["planner splits", "Two analysts", "nobody has noticed", "new worker starts over", "done again", "writer merges", "reviewer looks"];
+  const places = told.map((words) => story.findIndex((sentence) => sentence.includes(words)));
+  assert.ok(places.every((place, i) => place > (places[i - 1] ?? -1)), JSON.stringify(story));
+  assert.equal(narrate(run, at(run, Infinity)), headline(run));
+});
+
+test("a replay covers the whole run and leaves time to read every sentence", () => {
+  const beats = pace(run);
+  assert.equal(beats[0].from, 0);
+  assert.equal(beats.at(-1).to, end);
+  beats.slice(1).forEach((beat, i) => assert.equal(beat.from, beats[i].to));
+  assert.ok(beats.every((beat) => beat.wall >= 2 && beat.to > beat.from));
+  assert.ok(beats.reduce((total, beat) => total + beat.wall, 0) < 30);
 });

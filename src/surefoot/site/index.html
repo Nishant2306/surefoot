@@ -3,146 +3,105 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#09090b">
+  <meta name="theme-color" content="#eaf1f3">
   <title>Surefoot: kill a worker, the run keeps going</title>
   <meta name="description" content="A live multi-agent run on Google Cloud. Kill a worker while it works and watch another take over.">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <header class="top">
-    <span class="name"><img src="icon.svg" alt="" width="28" height="28">Surefoot</span>
-    <nav aria-label="Main">
-      <button id="guide-open" class="link" type="button">
-        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8.25"/><path d="M10 9.2v5M10 5.9v.1"/></svg>
-        How it works
-      </button>
-      <a class="link" href="https://github.com/Nishant2306/surefoot">Source code</a>
-    </nav>
-  </header>
+  <div class="hero">
+    <header class="top">
+      <span class="name">Surefoot</span>
+      <a href="https://github.com/Nishant2306/surefoot">Source code</a>
+    </header>
+    <div class="intro">
+      <h1><span>Kill a worker.</span> <span>The run keeps going.</span></h1>
+      <p class="lead">Five AI agents are writing a brief together on Google Cloud. Kill the worker behind any of
+        them, and another one finishes the job.</p>
+      <div class="actions">
+        <button id="start" class="go" type="button">Start a live run</button>
+        <button id="guide-open" class="info" type="button">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8.25"/><path d="M10 9.2v5M10 5.9v.1"/></svg>
+          How it works
+        </button>
+      </div>
+      <p id="allowance" class="note"></p>
+    </div>
+  </div>
 
   <main>
-    <div class="hero">
-      <h1><span>Kill a worker.</span> <span class="climb">The run keeps going.</span></h1>
-      <div class="intro">
-        <p class="lead">Five AI agents turn a feature request into an engineering brief, live on Google Cloud.
-          Kill the worker behind any of them. Another one takes over, and finished work is never redone.</p>
-        <div class="controls" id="controls">
-          <button id="start" class="go" type="button">Start a live run</button>
-          <button id="replay" class="quiet" type="button" hidden>Replay the recorded run</button>
-          <p id="allowance" class="note"></p>
-        </div>
+    <section id="run" class="run" aria-labelledby="status">
+      <div class="run-top">
+        <p id="status" role="status">Loading the recorded run.</p>
+        <p id="source" class="note"></p>
       </div>
-    </div>
-
-    <section class="wall" aria-labelledby="status">
-      <p id="status" role="status">Loading the recorded run.</p>
-      <details id="job" class="job" hidden>
-        <summary>The job: <b id="job-title"></b></summary>
-        <div>
-          <p id="job-text"></p>
-          <p>The agents also get these files from the project: <span id="job-files"></span>.</p>
-        </div>
-      </details>
       <div class="route">
-        <div id="rows" class="rows"></div>
-        <div>
-          <svg id="ropes" role="img" aria-label="Chart of the run over time. The list of events below says the same in words."></svg>
-          <label id="scrub-box" class="scrub" hidden>
-            <span>Drag to go back in time</span>
-            <input id="scrub" type="range" min="0" step="0.1">
-          </label>
-        </div>
+        <div id="rows"></div>
+        <svg id="ropes" role="img" aria-label="Chart of the run over time. Open “Every step” below for the same in words."></svg>
+        <div class="play-box"><button id="play" class="play" type="button" hidden></button></div>
+        <div><input id="scrub" type="range" min="0" step="0.1" aria-label="Moment in the run" hidden></div>
       </div>
-      <ul id="legend" class="legend">
-        <li><svg viewBox="0 0 34 20" aria-hidden="true"><path class="line" d="M3 17 31 4"/></svg>An agent at work</li>
-        <li><svg viewBox="0 0 34 20" aria-hidden="true"><path class="line" d="M3 17 25 7"/><circle class="bolt" cx="25" cy="7" r="5.5"/></svg>Its result is saved</li>
-        <li><svg viewBox="0 0 34 20" aria-hidden="true"><path class="mark" d="M11 4l12 12m0-12l-12 12"/></svg>Its worker is killed</li>
-        <li><svg viewBox="0 0 34 20" aria-hidden="true"><path class="line waiting" d="M3 10h30"/></svg>Nobody has taken over yet</li>
-      </ul>
     </section>
 
+    <details class="every">
+      <summary>Every step, with times</summary>
+      <ol id="log" class="log"></ol>
+    </details>
+
     <div class="columns">
-      <section aria-labelledby="log-title">
-        <h2 id="log-title">What happened</h2>
-        <ol id="log" class="log"></ol>
+      <section aria-labelledby="job-title">
+        <h2 id="job-title">What they were asked</h2>
+        <div id="job"></div>
       </section>
-      <section id="brief-box" aria-labelledby="brief-title">
+      <section aria-labelledby="brief-title">
         <h2 id="brief-title">The brief they wrote</h2>
         <div id="brief" class="brief"></div>
       </section>
     </div>
-
-    <section class="facts" aria-labelledby="facts-title">
-      <h2 id="facts-title">What is real here</h2>
-      <dl>
-        <div>
-          <dt>The kill is a crash</dt>
-          <dd>The worker’s process ends with its answer finished but not saved. It leaves the time of
-            death for this chart, but recovery never reads it. The system finds out only when the worker stops renewing its
-            claim on the work, which lasts a few seconds.</dd>
-        </div>
-        <div>
-          <dt>Saved work stays saved</dt>
-          <dd>Each result is recorded in the same single write that unlocks the next agent. A crash can fall before that
-            write or after it, never halfway.</dd>
-        </div>
-        <div>
-          <dt>The facts are checked</dt>
-          <dd>Every statement about the code must cite lines that exist. Open a citation in the brief to read them.</dd>
-        </div>
-      </dl>
-    </section>
   </main>
 
   <footer>
-    <p>The feature request and its code are invented for this demo. Live runs use Gemini and are limited each day.
+    <p>The request and its code are invented for this demo. Live runs use Gemini and are limited each day.
       Visitors are counted with a scrambled form of their address that is deleted within days.</p>
     <p>Built by <a href="https://nishcodes.com">Nishant Chaudhary</a></p>
   </footer>
 
   <dialog id="guide" aria-labelledby="guide-title">
-    <div id="spot"></div>
-    <div id="card" class="card">
-      <h2 id="guide-title" tabindex="-1"></h2>
-      <section data-title="An AI team that survives crashes">
-        <p>Surefoot runs a team of AI agents in the cloud. They read a feature request and write a brief that tells
-          engineers what to build.</p>
-        <p>The programs doing the work can crash at any moment. Surefoot’s job is to finish anyway. Here you get to
-          cause the crash yourself.</p>
-      </section>
-      <section data-title="Five agents, one job each" data-target="#rows" data-side="right" hidden>
-        <dl>
-          <dt>Planner</dt><dd>Reads the request and decides what each analyst should look for.</dd>
-          <dt>Analysts</dt><dd>Work at the same time. One lists what users need, the other finds the code it affects.</dd>
-          <dt>Writer</dt><dd>Merges both answers into one brief.</dd>
-          <dt>Reviewer</dt><dd>Looks for gaps and can send it back once.</dd>
-        </dl>
-        <p>Each agent’s work runs on a <b>worker</b>, a separate program in the cloud. That is what you kill.</p>
-      </section>
-      <section data-title="Read the chart like a climb" data-target="#ropes" data-side="left" hidden>
-        <p>A run starts at the bottom and climbs. Time goes from left to right.</p>
-        <div id="guide-legend"></div>
-        <p>A fall never goes below the last saved result. That is the whole idea.</p>
-      </section>
-      <section data-title="Now break something" data-target="#controls" data-side="below" hidden>
-        <p>Start a live run, then press <b>Kill worker</b> next to any agent. The run takes about 20 seconds,
-          and the finished brief appears under the chart.</p>
-        <p>You can reopen this guide from <b>How it works</b> at the top.</p>
-      </section>
-      <div class="steps">
-        <span id="guide-step"></span>
-        <button id="guide-back" class="quiet" type="button">Back</button>
-        <button id="guide-next" class="go" type="button">Next</button>
-      </div>
-      <button id="guide-close" class="close" type="button" aria-label="Close the guide">
-        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
-      </button>
+    <div class="sheet">
+      <h2 id="guide-title" tabindex="-1">How it works</h2>
+      <p>Programs in the cloud can crash at any moment. Surefoot makes sure a team of AI agents still finishes its
+        work. Here you cause the crash yourself.</p>
+      <ol>
+        <li><b>Start a live run.</b> Five agents begin turning a feature request into a brief.</li>
+        <li><b>Kill a worker.</b> A worker is the program running one agent. It really crashes, and its answer is lost.</li>
+        <li><b>Watch it recover.</b> After a few seconds the silence is noticed, and a new worker redoes only that part.</li>
+      </ol>
+
+      <h3>The agents</h3>
+      <dl>
+        <dt>Planner</dt><dd>Decides what each analyst should look for.</dd>
+        <dt>Requirements analyst</dt><dd>Lists what users need.</dd>
+        <dt>Code analyst</dt><dd>Finds the code it affects.</dd>
+        <dt>Writer</dt><dd>Merges both answers into one brief.</dd>
+        <dt>Reviewer</dt><dd>Looks for gaps, and can send it back once.</dd>
+      </dl>
+
+      <h3>The chart</h3>
+      <p>A run climbs from the bottom, and time goes from left to right. Each circle is a saved result. A crash can
+        only lose work done since the last circle.</p>
+
+      <details>
+        <summary>Is the crash real?</summary>
+        <p>Yes. The worker’s process ends after finishing its answer and before saving it. It leaves its time of death for
+        the chart, but recovery never reads it. Each result is saved in one single write, so a crash falls before it or
+        after it, never halfway.</p>
+      </details>
+      <button id="guide-close" class="go" type="button">Got it</button>
     </div>
   </dialog>
 </body>

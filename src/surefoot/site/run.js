@@ -107,3 +107,47 @@ export function headline(run) {
   if (run.status === "timed_out") return "Stopped. The run passed its time limit.";
   return `Stopped after ${total}: ${PROBLEMS[run.error] ?? "it was cancelled"}.`;
 }
+
+const DOING = {
+  plan: "The planner splits up the work.",
+  requirements: "Two analysts work at the same time, one on the request and one on the code.",
+  repository: "Two analysts work at the same time, one on the request and one on the code.",
+  draft: "The writer merges both answers into one brief.",
+  review: "The reviewer looks for gaps in the brief.",
+  revise: "The writer fixes what the reviewer found.",
+  final_review: "The reviewer checks the brief once more.",
+};
+
+/** What is happening at a moment, in one sentence. */
+export function narrate(run, moment) {
+  if (moment.finished !== null) return headline(run);
+  const newest = moment.stages
+    .flatMap((stage) => stage.attempts.map((attempt) => ({ stage, start: attempt.start })))
+    .reduce((a, b) => (b.start >= a.start ? b : a), { start: -1 }).stage;
+  const hit = moment.stages.find((stage) => stage.attempts.some((a) => a.died !== null));
+  if (hit) {
+    const name = NAMES[hit.id].toLowerCase();
+    const lost = hit.attempts.findIndex((a) => a.died !== null);
+    if (hit.attempts[lost].end === null) return `The ${name}’s worker is dead, and nobody has noticed yet.`;
+    if (!hit.attempts[lost + 1]) return "The silence is noticed. The lost work goes back in the queue.";
+    if (savedAt(hit) === null) return `A new worker starts over as ${name}. Saved work stays saved.`;
+    if (newest === hit) return "The lost part is done again.";
+  }
+  return newest ? DOING[newest.id] : "The run starts.";
+}
+
+const READING_TIME = 2.4; // Seconds a sentence stays up, at least.
+
+/** How fast to replay each part of a run, so that every sentence can be read. */
+export function pace(run) {
+  const end = at(run, Infinity).finished;
+  const beats = [];
+  for (const [time] of events(run, at(run, Infinity))) {
+    const words = narrate(run, at(run, time));
+    if (time < end && beats.at(-1)?.words !== words) beats.push({ from: time, words });
+  }
+  return beats.map((beat, i) => {
+    const to = beats[i + 1]?.from ?? end;
+    return { ...beat, to, wall: Math.max(READING_TIME, (to - beat.from) / 2) };
+  });
+}

@@ -1,8 +1,7 @@
 // Draws one run, live or recorded. A picture of a run depends only on the run and a moment
 // in time, so a replay is the same drawing with the clock wound back.
 
-import { onGuideFinished, welcome } from "./guide.js";
-import { JOBS, NAMES, at, events, headline, savedAt, seconds, stateOf } from "./run.js";
+import { JOBS, NAMES, at, events, narrate, pace, savedAt, seconds, stateOf } from "./run.js";
 
 const NEEDS = {
   requirements: ["plan"],
@@ -12,7 +11,6 @@ const NEEDS = {
   revise: ["review"],
   final_review: ["revise"],
 };
-const ROW = 76;
 const POLL_MS = 600;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -48,7 +46,6 @@ function drawRows(run, moment, onKill) {
         kill.setAttribute("aria-label", `Kill the ${NAMES[id].toLowerCase()}’s worker`);
         const row = make("div", { className: "row" }, make("b", { textContent: NAMES[id] }));
         row.dataset.stage = id;
-        if (JOBS[id]) row.append(make("span", { className: "job-line", textContent: JOBS[id] }));
         row.append(kill, make("span", { className: "state" }));
         return row;
       }),
@@ -58,9 +55,12 @@ function drawRows(run, moment, onKill) {
     const row = document.querySelector(`[data-stage="${stage.id}"]`);
     const canKill = Boolean(onKill) && !run.kill && savedAt(stage) === null && moment.finished === null;
     const ordered = run.kill?.stage === stage.id && !run.kill.landed_at && moment.finished === null;
-    const state = ordered ? "Will be killed" : stateOf(stage);
-    row.querySelector(".state").textContent = state;
-    row.dataset.mood = ordered || state === "Worker is dead" ? "bad" : stage.attempts.length && savedAt(stage) === null ? "busy" : "";
+    // The circles already show what is done, so a quiet row says what its agent is for.
+    const state = ordered ? "Will crash" : stateOf(stage);
+    const quiet = state === "Waiting" || state === "Done";
+    row.querySelector(".state").textContent = quiet ? (JOBS[stage.id] ?? state) : state;
+    const mood = ordered || state === "Worker is dead" ? " bad" : stage.attempts.length && savedAt(stage) === null ? " busy" : "";
+    row.className = `row${mood}`;
     row.querySelector(".kill").hidden = !canKill;
     row.querySelector(".kill").onclick = canKill ? () => onKill(stage.id) : null;
   }
@@ -69,6 +69,7 @@ function drawRows(run, moment, onKill) {
 function drawRopes(moment, whole = 0) {
   const svg = $("ropes");
   const width = svg.clientWidth;
+  const ROW = document.querySelector(".row").offsetHeight;
   const height = moment.stages.length * ROW;
   svg.setAttribute("viewBox", `0 0 ${width} ${height + 26}`);
   svg.style.height = `${height + 26}px`;
@@ -99,36 +100,41 @@ function drawRopes(moment, whole = 0) {
       const first = stage.attempts[0];
       // The rope waits level with its last bolt until the next agent takes it.
       if (first && from) {
-        line(`${need} held`, [x(savedAt(from)), top(need)], [x(first.start), top(need)], [x(first.start), low]);
+        line("held", [x(savedAt(from)), top(need)], [x(first.start), top(need)], [x(first.start), low]);
       }
     }
     stage.attempts.forEach((a, i) => {
       const next = stage.attempts[i + 1];
       const stop = a.died ?? a.end ?? moment.now;
       if (a.outcome === "succeeded") {
-        line(id, [x(a.start), low], [x(a.end), top(id)]);
+        line("", [x(a.start), low], [x(a.end), top(id)]);
         bolts.push([x(a.end), top(id)]);
         return;
       }
       // How far along unfinished work is cannot be known, so it only ever nears the top.
       const high = low - reach * 0.9 * (1 - Math.exp(-(stop - a.start) / 2.5));
-      if (a.died === null && a.end === null) return line(id, [x(a.start), low], [x(stop), high]);
+      if (a.died === null && a.end === null) return line("", [x(a.start), low], [x(stop), high]);
 
       const until = next?.start ?? moment.finished ?? moment.now;
-      line(id, [x(a.start), low], [x(stop), high]);
+      line("", [x(a.start), low], [x(stop), high]);
       line("lost", [x(stop), high], [x(stop), low]);
       line("waiting", [x(stop) + 8, low], [Math.max(x(stop) + 8, x(until)), low]);
       const m = 6;
       parts.push(draw("path", { class: "mark", d: `M${x(stop) - m} ${high - m}l${2 * m} ${2 * m}m0 ${-2 * m}l${-2 * m} ${2 * m}` }));
       if (a.died !== null && width > 420) {
         const noticed = (a.end ?? moment.now) - a.died;
-        const text = a.end === null ? `nobody knows yet, ${seconds(noticed)}` : `noticed after ${seconds(noticed)}`;
+        const long = a.end === null ? `killed ${seconds(noticed)} ago` : `killed, noticed ${seconds(noticed)} later`;
+        // The next try climbs through this spot, so keep it short when that starts soon.
+        const text = next && x(next.start) - x(stop) < long.length * 7 ? "killed" : long;
         const right = x(stop) + 14 + text.length * 7 > width;
-        parts.push(draw("text", { class: "said", x: right ? x(stop) - 14 : x(stop) + 14, y: right ? high - 12 : high + 5, "text-anchor": right ? "end" : "start" }, text));
+        parts.push(draw("text", { class: "said bad", x: right ? x(stop) - 14 : x(stop) + 14, y: right ? high - 12 : high + 5, "text-anchor": right ? "end" : "start" }, text));
       }
     });
   }
   bolts.forEach(([cx, cy]) => parts.push(draw("circle", { class: "bolt", cx, cy, r: 6 })));
+  if (bolts.length && width > 420) {
+    parts.push(draw("text", { class: "said", x: bolts[0][0] + 12, y: bolts[0][1] + 18 }, "saved"));
+  }
   svg.replaceChildren(...parts);
 }
 
@@ -139,7 +145,6 @@ function show(run, now, { status, onKill, span } = {}) {
   drawRows(run, moment, onKill);
   drawRopes(moment, span);
   if ($("status").textContent !== status) $("status").textContent = status;
-  document.querySelector(".wall").classList.toggle("live", Boolean(onKill));
   const list = events(run, moment);
   const text = JSON.stringify(list);
   if (text !== logged) {
@@ -150,24 +155,6 @@ function show(run, now, { status, onKill, span } = {}) {
       ),
     );
   }
-}
-
-/** Let someone drag back through a finished run. */
-function offerScrub(run, status) {
-  const end = (Date.parse(run.finished_at) - Date.parse(run.created_at)) / 1000;
-  const slider = $("scrub");
-  slider.max = Math.ceil(end * 10) / 10;
-  slider.value = slider.max;
-  slider.setAttribute("aria-valuetext", seconds(end));
-  // Puts the handle right under the moment it stands for. It is 16 pixels wide.
-  slider.style.width = `calc(16px + (100% - 24px) * ${end / spanOf(end)})`;
-  $("scrub-box").hidden = false;
-  slider.oninput = () => {
-    const now = Number(slider.value);
-    slider.setAttribute("aria-valuetext", seconds(now));
-    shown = () => show(run, now >= end ? Infinity : now, { status: now >= end ? status : "Looking back at this run.", span: end });
-    shown();
-  };
 }
 
 function showBrief(brief) {
@@ -200,32 +187,64 @@ function showBrief(brief) {
 
 // --- playing and following ----------------------------------------------------------------
 
-let recording = null;
 let shown = () => {};
-let turn = 0; // Goes up whenever something new takes over the wall, so the old loop stops.
+let turn = 0; // Goes up whenever something new takes over the chart, so the old loop stops.
 
-const recordedOn = () =>
-  new Date(recording.recorded_at).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
-
-async function play(speed) {
-  if (!recording) return;
+/** Show a finished run with a player under it. */
+function present(run, source, autoplay) {
   const mine = ++turn;
-  const { run, brief } = recording;
-  const end = (Date.parse(run.finished_at) - Date.parse(run.created_at)) / 1000;
-  const began = performance.now();
-  $("scrub-box").hidden = true;
-  showBrief(speed === 1 && !calm.matches ? null : brief);
-  while (mine === turn) {
-    const now = calm.matches ? end : Math.min(end, ((performance.now() - began) / 1000) * speed);
-    const done = now >= end;
-    shown = () => show(run, now, { status: `Recorded on ${recordedOn()}. ${done ? headline(run) : "Playing."}` });
+  const beats = pace(run);
+  const end = beats.at(-1).to;
+  const [slider, button] = [$("scrub"), $("play")];
+  let playing = false;
+
+  const draw = (time) => {
+    const now = time >= end ? Infinity : time;
+    shown = () => show(run, now, { status: narrate(run, at(run, now)), span: end });
     shown();
-    if (done) break;
-    await new Promise(requestAnimationFrame);
-  }
-  if (mine !== turn) return;
-  showBrief(brief);
-  offerScrub(run, `Recorded on ${recordedOn()}. ${headline(run)}`);
+    slider.setAttribute("aria-valuetext", seconds(time));
+    button.textContent = playing ? "Pause" : time >= end ? "Replay" : "Play";
+  };
+  const play = async () => {
+    let time = Number(slider.value) >= end ? 0 : Number(slider.value);
+    let before = performance.now();
+    playing = true;
+    while (playing && mine === turn && time < end) {
+      const now = await new Promise(requestAnimationFrame);
+      const { from, to, wall } = beats.findLast((beat) => beat.from <= time) ?? beats[0];
+      time = Math.min(end, time + Math.min(0.1, Math.max(0, now - before) / 1000) * ((to - from) / wall));
+      before = now;
+      if (!playing || mine !== turn) return;
+      if (time >= end) playing = false;
+      slider.value = time;
+      draw(time);
+    }
+  };
+
+  $("source").textContent = source;
+  slider.max = Math.ceil(end * 10) / 10;
+  slider.value = slider.max;
+  // Puts the handle right under the moment it stands for. It is 16 pixels wide.
+  slider.style.width = `calc(16px + (100% - 24px) * ${end / spanOf(end)})`;
+  slider.oninput = () => {
+    playing = false;
+    draw(Number(slider.value));
+  };
+  button.onclick = () => {
+    if (!playing) return play();
+    playing = false;
+    draw(Number(slider.value));
+  };
+  slider.hidden = button.hidden = false;
+  draw(end);
+  if (!autoplay) return;
+  // Wait until the chart can be seen, so nobody scrolls down to a story that is over.
+  const seen = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    seen.disconnect();
+    if (mine === turn && !playing && Number(slider.value) >= end) play();
+  }, { threshold: 0.35 });
+  seen.observe(document.querySelector(".route"));
 }
 
 async function ask(path, options) {
@@ -249,9 +268,10 @@ async function startLive() {
   }
   const skew = Date.now() - Date.parse(run.created_at);
   showBrief(null);
-  $("scrub-box").hidden = true;
-  $("allowance").textContent = "Your run is live.";
-  document.querySelector(".wall").scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+  $("scrub").hidden = $("play").hidden = true;
+  $("source").textContent = "Live";
+  $("allowance").textContent = "";
+  $("run").scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
 
   const kill = async (stage) => {
     // Shown at once, then confirmed or corrected by the server's answer.
@@ -263,36 +283,29 @@ async function startLive() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ stage }),
       });
-      note = "";
     } catch (problem) {
       run = { ...before };
-      note = problem.status === 409 ? `Too late, the ${NAMES[stage].toLowerCase()} had just finished. Pick another.` : problem.message;
+      note = problem.status === 409 ? `Too late, the ${NAMES[stage].toLowerCase()} had just finished. Try another one.` : problem.message;
     }
   };
-  let note = "Pick a worker to kill.";
+  let note = "Your run is live. Kill any worker you like.";
 
-  const status = () => {
-    if (run.finished_at) return headline(run);
-    if (run.kill?.landed_at) {
-      const stage = run.stages.find((s) => s.id === run.kill.stage);
-      return stage.attempts.length > run.kill.attempt || stage.attempts[run.kill.attempt - 1]?.ended_at
-        ? "Live. The dead worker was noticed, and its part is starting over."
-        : "Live. The worker is dead, and nothing has noticed yet.";
-    }
-    if (run.kill) return `Live. The ${NAMES[run.kill.stage].toLowerCase()}’s worker will die just before it saves its answer.`;
-    return `Live. ${note}`;
+  const status = (now) => {
+    if (run.finished_at || run.kill?.landed_at) return narrate(run, at(run, now));
+    if (run.kill) return `The ${NAMES[run.kill.stage].toLowerCase()}’s worker will crash just before it saves its answer.`;
+    return note;
   };
 
   (async () => {
     while (mine === turn && !run.finished_at) {
-      shown = () => show(run, (Date.now() - Date.parse(run.created_at) - skew) / 1000, { status: status(), onKill: kill });
+      shown = () => {
+        const now = (Date.now() - Date.parse(run.created_at) - skew) / 1000;
+        show(run, now, { status: status(now), onKill: kill });
+      };
       shown();
       await (calm.matches ? wait(POLL_MS) : new Promise(requestAnimationFrame));
     }
-    if (mine !== turn) return;
-    shown = () => show(run, Infinity, { status: status() });
-    shown();
-    offerScrub(run, status());
+    if (mine === turn) present(run, "Your run", false);
   })();
 
   let misses = 0;
@@ -324,7 +337,7 @@ async function showAllowance() {
     if (!demo.open) words = "Live runs are switched off right now.";
     else if (!demo.runs_left_today) words = "Today’s live runs are used up. They reset at midnight UTC.";
     else if (!left) words = "You have used your live runs for today.";
-    else words = `You have ${left} live ${left === 1 ? "run" : "runs"} left today.`;
+    else words = left > 2 ? "" : left === 1 ? "You have one live run left today." : `You have ${left} live runs left today.`;
   } catch {
     words = "Live runs cannot be reached right now.";
   }
@@ -333,27 +346,35 @@ async function showAllowance() {
 }
 
 async function showJob() {
-  const { title, issue, files } = await ask("demo/issue");
-  $("job-title").textContent = title;
-  // Drop the heading, and join lines that were only wrapped for width.
-  $("job-text").textContent = issue.replace(/^#.*\n+/, "").trim().replace(/([^\n])\n(?![\n-])/g, "$1 ").replace(/^- /gm, "• ");
-  $("job-files").textContent = files.map((f) => f.path).join(", ");
-  $("job").hidden = false;
+  const { issue, files } = await ask("demo/issue");
+  // The request is simple Markdown: a heading, a paragraph and a list, wrapped for width.
+  const [, text, list] = issue.trim().split(/\n\n+/);
+  const points = list.split(/^- /m).slice(1).map((point) => point.replace(/\s+/g, " ").trim());
+  $("job").replaceChildren(
+    make("p", { textContent: text.replace(/\s+/g, " ") }),
+    make("ul", {}, ...points.map((point) => make("li", { textContent: point }))),
+    make("p", { className: "note", textContent: `They could also read ${files.length} files from the project.` }),
+  );
 }
 
 $("start").onclick = startLive;
-onGuideFinished(startLive);
-$("replay").onclick = () => play(1);
+$("guide-open").onclick = () => {
+  $("guide").showModal();
+  $("guide-title").focus();
+  $("guide").scrollTop = 0;
+};
+$("guide-close").onclick = () => $("guide").close();
+$("guide").onclick = (event) => event.target === $("guide") && $("guide").close(); // Beside the sheet.
 addEventListener("resize", () => shown());
 
 showAllowance();
-showJob().catch(() => {}); // The page works without it.
-recording = await ask("recording.json").catch(() => null);
+showJob().catch(() => $("job").replaceChildren(make("p", { className: "note", textContent: "The request could not be loaded." })));
+const recording = await ask("recording.json").catch(() => null);
 if (recording && !turn) {
-  $("replay").hidden = false;
-  play(4);
+  const day = new Date(recording.recorded_at).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
+  showBrief(recording.brief);
+  present(recording.run, `Recorded ${day}`, !calm.matches);
 } else if (!recording) {
   $("status").textContent = "Start a live run to see it climb.";
   showBrief(null);
 }
-welcome();
