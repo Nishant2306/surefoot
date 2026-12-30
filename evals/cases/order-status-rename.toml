@@ -1,0 +1,97 @@
+title = "Rename the order status 'done' to 'delivered'"
+kind = "cross-file"
+issue = '''
+"Done" confuses customers. Rename the order status from done to delivered everywhere.
+We cannot have downtime for this.
+'''
+
+[[sources]]
+path = "db/schema.sql"
+kind = "code"
+text = '''
+CREATE TABLE orders (
+  id bigint PRIMARY KEY,
+  status text NOT NULL CHECK (status IN ('new', 'sent', 'done')),
+  finished_at timestamptz
+);
+
+CREATE INDEX open_orders ON orders (id) WHERE status <> 'done';
+'''
+
+[[sources]]
+path = "src/orders/deliver.go"
+kind = "code"
+text = '''
+package orders
+
+func MarkDelivered(ctx context.Context, db *sql.DB, id int64) error {
+	_, err := db.ExecContext(ctx,
+		"UPDATE orders SET status = 'done', finished_at = now() WHERE id = $1", id)
+	return err
+}
+'''
+
+[[sources]]
+path = "src/reports/monthly.sql"
+kind = "code"
+text = '''
+SELECT date_trunc('month', finished_at) AS month, count(*) AS delivered
+FROM orders
+WHERE status = 'done'
+GROUP BY 1
+ORDER BY 1;
+'''
+
+[[sources]]
+path = "docs/api.md"
+kind = "docs"
+text = '''
+# Orders API (public)
+
+`GET /orders/{id}` returns the order. `status` is one of `new`, `sent` or `done`.
+
+We never change or remove a value within a version of the API.
+'''
+
+[[sources]]
+path = "deploy/README.md"
+kind = "docs"
+text = '''
+# Deploying
+
+A release replaces servers one at a time. For about ten minutes the old and the new
+version run side by side.
+'''
+
+[[points]]
+kind = "requirement"
+text = "The change has to work without downtime."
+
+[[points]]
+kind = "component"
+text = "The database check only allows new, sent and done, so it must accept delivered before any code writes it."
+evidence = ["db/schema.sql: CHECK (status IN ('new', 'sent', 'done'))"]
+
+[[points]]
+kind = "component"
+text = "Old and new code run side by side during a release, so the change needs several steps and both values must work for a while."
+evidence = ["deploy/README.md: version run side by side", "deploy/README.md: A release replaces servers one at a time"]
+
+[[points]]
+kind = "component"
+text = "The public API promises never to change a status value, so clients must keep getting done or need a new version."
+evidence = ["docs/api.md: We never change or remove a value"]
+
+[[points]]
+kind = "component"
+text = "The monthly report filters on done and would miss renamed orders."
+evidence = ["src/reports/monthly.sql: WHERE status = 'done'"]
+
+[[points]]
+kind = "component"
+text = "The partial index on open orders is defined with done and has to be rebuilt."
+evidence = ["db/schema.sql: CREATE INDEX open_orders"]
+
+[[points]]
+kind = "test"
+text = "Test that existing orders are converted and that the monthly report gives the same numbers before and after."

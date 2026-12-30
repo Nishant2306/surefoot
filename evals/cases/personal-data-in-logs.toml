@@ -1,0 +1,90 @@
+title = "Personal data appears in our logs"
+kind = "cross-file"
+issue = '''
+An auditor found email addresses and card numbers in our logs. Make sure personal data
+no longer ends up there.
+'''
+
+[[sources]]
+path = "src/web/middleware.py"
+kind = "code"
+text = '''
+class RequestLog:
+    def __call__(self, request):
+        log.info("%s %s body=%s", request.method, request.get_full_path(), request.body)
+        return self.get_response(request)
+'''
+
+[[sources]]
+path = "src/accounts/login.py"
+kind = "code"
+text = '''
+def login(email: str, password: str):
+    user = User.find_by_email(email)
+    if user is None:
+        log.warning("login failed for %s", email)
+        raise InvalidLogin
+    return user
+'''
+
+[[sources]]
+path = "src/payments/charge.py"
+kind = "code"
+text = '''
+def charge(card: Card, cents: int):
+    try:
+        return gateway.charge(card.number, cents)
+    except GatewayError as error:
+        log.exception("charge failed: %r", card)
+        raise
+'''
+
+[[sources]]
+path = "src/payments/card.py"
+kind = "code"
+text = '''
+@dataclass
+class Card:
+    number: str
+    expires: str
+    holder: str
+'''
+
+[[sources]]
+path = "config/logging.yaml"
+kind = "config"
+text = '''
+handlers:
+  file: {class: logging.FileHandler, filename: /var/log/app.log}
+  vendor: {class: logship.Handler, url: "https://logs.example.com"}
+retention_days: 365
+'''
+
+[[points]]
+kind = "component"
+text = "The request log writes the full body of every request, which includes passwords and card numbers."
+evidence = ["src/web/middleware.py: body=%s"]
+
+[[points]]
+kind = "component"
+text = "The request log also writes the full address with its query, which can hold personal data."
+evidence = ["src/web/middleware.py: request.get_full_path()"]
+
+[[points]]
+kind = "component"
+text = "A failed login writes the email address."
+evidence = ["src/accounts/login.py: log.warning(\"login failed for %s\", email)"]
+
+[[points]]
+kind = "component"
+text = "A failed charge writes the whole card, because a dataclass shows all its fields when it is printed."
+evidence = ["src/payments/charge.py: log.exception(\"charge failed: %r\", card)", "src/payments/card.py: @dataclass"]
+
+[[points]]
+kind = "component"
+text = "Logs are also sent to an outside company and kept for a year, so the data already written has to be removed in both places."
+evidence = ["config/logging.yaml: url: \"https://logs.example.com\"", "config/logging.yaml: retention_days: 365"]
+
+[[points]]
+kind = "test"
+text = "Test that a card number, password or email sent in a request does not appear in the log output."

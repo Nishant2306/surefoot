@@ -1,0 +1,74 @@
+title = "Make the dashboard faster"
+kind = "vague"
+issue = '''
+The dashboard is slow. Please make it faster.
+'''
+
+[[sources]]
+path = "src/dashboard/views.py"
+kind = "code"
+text = '''
+def dashboard(request):
+    team = request.user.team
+    projects = Project.objects.filter(team=team)
+    rows = []
+    for project in projects:
+        rows.append(
+            {
+                "name": project.name,
+                "open_tasks": project.tasks.filter(done=False).count(),
+                "last_activity": project.events.order_by("-created_at").first(),
+            }
+        )
+    return render(request, "dashboard.html", {"rows": rows, "news": fetch_news()})
+'''
+
+[[sources]]
+path = "src/dashboard/news.py"
+kind = "code"
+text = '''
+def fetch_news() -> list[dict]:
+    """The latest posts from our blog, shown at the bottom of the page."""
+    return requests.get("https://blog.example.com/feed.json", timeout=10).json()["items"][:3]
+'''
+
+[[sources]]
+path = "src/projects/models.py"
+kind = "code"
+text = '''
+class Task(models.Model):
+    project = models.ForeignKey(Project, related_name="tasks", on_delete=models.CASCADE)
+    done = models.BooleanField(default=False)
+
+
+class Event(models.Model):
+    project = models.ForeignKey(Project, related_name="events", on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+'''
+
+[[points]]
+kind = "unknown"
+text = "The request gives no target, so it is unclear how fast is fast enough."
+
+[[points]]
+kind = "unknown"
+text = "There are no measurements of how slow it is, or for whom, so measure before changing anything."
+
+[[points]]
+kind = "component"
+text = "The view runs two more queries for every project, so it gets slower with each project."
+evidence = ["src/dashboard/views.py: project.tasks.filter(done=False).count()", "src/dashboard/views.py: project.events.order_by"]
+
+[[points]]
+kind = "component"
+text = "Every page view waits for the blog's server, for up to 10 seconds."
+evidence = ["src/dashboard/news.py: timeout=10", "src/dashboard/views.py: fetch_news()"]
+
+[[points]]
+kind = "component"
+text = "The news could be cached or loaded after the page."
+evidence = ["src/dashboard/news.py: def fetch_news()"]
+
+[[points]]
+kind = "test"
+text = "Test that the number of queries does not grow with the number of projects."

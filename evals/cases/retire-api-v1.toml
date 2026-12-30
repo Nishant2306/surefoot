@@ -1,0 +1,73 @@
+title = "Switch off version 1 of the API"
+kind = "gap"
+issue = '''
+Version 1 of the API is old and nobody uses it any more. Remove it.
+'''
+
+[[sources]]
+path = "src/api/router.ts"
+kind = "code"
+text = '''
+app.use("/v1", v1);
+app.use("/v2", v2);
+app.get("/status", (req, res) => res.json({ ok: true }));
+'''
+
+[[sources]]
+path = "src/api/v1/index.ts"
+kind = "code"
+text = '''
+export const v1 = Router();
+
+v1.get("/orders", async (req, res) => res.json((await listOrders(req)).map(toV1)));
+v1.post("/orders", async (req, res) => res.json(toV1(await createOrder(req))));
+v1.post("/stock-sync", async (req, res) => res.json(await syncStock(req.body)));
+'''
+
+[[sources]]
+path = "src/api/v2/index.ts"
+kind = "code"
+text = '''
+export const v2 = Router();
+
+v2.get("/orders", async (req, res) => res.json(await listOrders(req)));
+v2.post("/orders", async (req, res) => res.json(await createOrder(req)));
+'''
+
+[[sources]]
+path = "docs/api-policy.md"
+kind = "docs"
+text = '''
+# API policy
+
+We announce the end of a version at least 6 months ahead, by email to every customer
+with an active key and in a `Sunset` header on every answer.
+'''
+
+[[points]]
+kind = "unknown"
+text = "Nothing shows that version 1 is unused, so check the traffic before removing it."
+
+[[points]]
+kind = "component"
+text = "The stock-sync endpoint exists only in version 1 and has no replacement in version 2."
+evidence = ["src/api/v1/index.ts: v1.post(\"/stock-sync\""]
+
+[[points]]
+kind = "component"
+text = "The policy promises 6 months of notice, so version 1 cannot just be removed now."
+evidence = ["docs/api-policy.md: at least 6 months ahead"]
+
+[[points]]
+kind = "component"
+text = "Answers from version 1 need a Sunset header during the notice period."
+evidence = ["docs/api-policy.md: `Sunset` header"]
+
+[[points]]
+kind = "unknown"
+text = "It is not known whether the end of version 1 has already been announced."
+
+[[points]]
+kind = "component"
+text = "Removing it later means deleting the v1 router and the line that mounts it."
+evidence = ["src/api/router.ts: app.use(\"/v1\", v1);"]

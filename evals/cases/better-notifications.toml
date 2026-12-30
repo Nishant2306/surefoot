@@ -1,0 +1,90 @@
+title = "Improve notifications"
+kind = "vague"
+issue = '''
+People say they get too many notifications and miss the important ones. Can we improve this?
+'''
+
+[[sources]]
+path = "src/notify/index.ts"
+kind = "code"
+text = '''
+export async function notify(userId: string, kind: Kind, text: string) {
+  const user = await users.get(userId);
+  await db.notifications.insert({ userId, kind, text });
+  await email.send(user.email, text);
+  if (user.pushToken) await push.send(user.pushToken, text);
+}
+'''
+
+[[sources]]
+path = "src/notify/kinds.ts"
+kind = "code"
+text = '''
+export type Kind =
+  | "mention"
+  | "assigned"
+  | "comment"
+  | "status_changed"
+  | "file_added"
+  | "security_alert";
+'''
+
+[[sources]]
+path = "src/tasks/events.ts"
+kind = "code"
+text = '''
+export async function onComment(task: Task, comment: Comment) {
+  for (const userId of task.followers) {
+    await notify(userId, "comment", `${comment.author} commented on ${task.title}`);
+  }
+}
+
+export async function onStatusChange(task: Task) {
+  for (const userId of task.followers) {
+    await notify(userId, "status_changed", `${task.title} is now ${task.status}`);
+  }
+}
+'''
+
+[[sources]]
+path = "docs/feedback.md"
+kind = "docs"
+text = '''
+# Feedback this quarter
+
+- 41 people: "I get an email for my own comments."
+- 26 people: "I want to turn off status changes."
+- 9 people: "I missed a security alert because of all the noise."
+'''
+
+[[points]]
+kind = "component"
+text = "People are told about their own comments, because followers are notified without leaving out the author."
+evidence = ["src/tasks/events.ts: export async function onComment(task: Task, comment: Comment) {", "docs/feedback.md: I get an email for my own comments"]
+
+[[points]]
+kind = "component"
+text = "Every notification goes out by email and push at once, whatever its kind."
+evidence = ["src/notify/index.ts: await email.send(user.email, text);"]
+
+[[points]]
+kind = "requirement"
+text = "Let people turn off kinds of notification, such as status changes."
+evidence = ["docs/feedback.md: I want to turn off status changes"]
+
+[[points]]
+kind = "requirement"
+text = "Security alerts must always get through and must not be possible to miss or turn off."
+evidence = ["docs/feedback.md: I missed a security alert", "src/notify/kinds.ts: \"security_alert\""]
+
+[[points]]
+kind = "unknown"
+text = "The request does not say what better means or how it would be measured."
+
+[[points]]
+kind = "unknown"
+text = "It is not decided which kinds count as important, or what the default settings should be."
+
+[[points]]
+kind = "test"
+text = "Test that the author of a comment is not notified about it."

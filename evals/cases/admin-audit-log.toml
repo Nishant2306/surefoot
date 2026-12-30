@@ -1,0 +1,90 @@
+title = "Keep a record of what admins do"
+kind = "cross-file"
+issue = '''
+For our security certificate we must be able to show which admin did what and when. Record
+every admin action. Nobody should be able to change or remove these records.
+'''
+
+[[sources]]
+path = "src/admin/routes.ts"
+kind = "code"
+text = '''
+export const admin = Router();
+admin.use(requireAdmin);
+
+admin.post("/users/:id/suspend", async (req, res) => {
+  await users.suspend(req.params.id);
+  res.sendStatus(204);
+});
+
+admin.post("/users/:id/password", async (req, res) => {
+  await users.setPassword(req.params.id, req.body.password);
+  res.sendStatus(204);
+});
+
+admin.delete("/teams/:id", async (req, res) => {
+  await teams.remove(req.params.id);
+  res.sendStatus(204);
+});
+'''
+
+[[sources]]
+path = "src/admin/cli.ts"
+kind = "code"
+text = '''
+/** Run on the server by engineers: `npm run admin -- grant-credit <team> <amount>`. */
+export async function main([command, ...args]: string[]) {
+  if (command === "grant-credit") await billing.grantCredit(args[0], Number(args[1]));
+}
+'''
+
+[[sources]]
+path = "src/admin/impersonate.ts"
+kind = "code"
+text = '''
+/** Lets an admin see the product as a customer does. */
+export async function impersonate(req: Request, userId: string) {
+  req.session.userId = userId;
+}
+'''
+
+[[sources]]
+path = "src/db/client.ts"
+kind = "code"
+text = '''
+// The app and all scripts share this connection. It can read and write every table.
+export const db = connect(process.env.DATABASE_URL);
+'''
+
+[[points]]
+kind = "requirement"
+text = "Each record says which admin acted, what they did, to whom or what, and when."
+
+[[points]]
+kind = "component"
+text = "All admin web actions pass through one router, so recording can be added there once."
+evidence = ["src/admin/routes.ts: admin.use(requireAdmin);"]
+
+[[points]]
+kind = "component"
+text = "The command-line tool grants credit without passing the router or knowing who runs it."
+evidence = ["src/admin/cli.ts: billing.grantCredit"]
+
+[[points]]
+kind = "component"
+text = "When an admin acts as a customer, the session's user is replaced, so later actions look like the customer's own."
+evidence = ["src/admin/impersonate.ts: req.session.userId = userId;"]
+
+[[points]]
+kind = "component"
+text = "The app can write to every table, so the database has to stop it from changing or deleting the records."
+evidence = ["src/db/client.ts: It can read and write every table"]
+
+[[points]]
+kind = "requirement"
+text = "Passwords must not end up in the records, for example from the set-password request."
+evidence = ["src/admin/routes.ts: req.body.password"]
+
+[[points]]
+kind = "test"
+text = "Test that every admin route leaves a record and that changing or deleting one fails."

@@ -1,0 +1,91 @@
+title = "Importing contacts twice creates duplicates"
+kind = "clear"
+issue = '''
+If someone uploads the same contact list twice, every contact appears twice. Importing
+should update people we already have, matched by email, and add the rest. Show how many
+were added and how many were updated.
+'''
+
+[[sources]]
+path = "src/contacts/import.py"
+kind = "code"
+text = '''
+import csv
+
+
+def import_contacts(team_id: int, stream) -> int:
+    count = 0
+    for row in csv.DictReader(stream):
+        Contact.create(
+            team_id=team_id,
+            email=row["email"],
+            name=row.get("name", ""),
+            phone=row.get("phone", ""),
+        )
+        count += 1
+    return count
+'''
+
+[[sources]]
+path = "src/contacts/models.py"
+kind = "code"
+text = '''
+class Contact(Model):
+    id: int
+    team_id: int
+    email: str
+    name: str
+    phone: str
+    notes: str = ""  # Written by the team, never imported.
+'''
+
+[[sources]]
+path = "src/contacts/views.py"
+kind = "code"
+text = '''
+@post("/contacts/import")
+def upload(request):
+    count = import_contacts(request.team.id, request.files["list"])
+    flash(f"{count} contacts imported.")
+    return redirect("/contacts")
+'''
+
+[[sources]]
+path = "tests/test_import.py"
+kind = "tests"
+text = '''
+def test_import_adds_contacts(team):
+    assert import_contacts(team.id, StringIO("email,name\nann@example.com,Ann\n")) == 1
+    assert Contact.count(team_id=team.id) == 1
+'''
+
+[[points]]
+kind = "requirement"
+text = "Match contacts by email within the same team, so one team never changes another team's contacts."
+evidence = ["src/contacts/import.py: team_id=team_id,"]
+
+[[points]]
+kind = "requirement"
+text = "Show how many contacts were added and how many were updated."
+
+[[points]]
+kind = "component"
+text = "import_contacts always creates a new contact and never looks for an existing one."
+evidence = ["src/contacts/import.py: Contact.create("]
+
+[[points]]
+kind = "requirement"
+text = "Treat emails that differ only in capital letters or spaces as the same person."
+
+[[points]]
+kind = "component"
+text = "A missing column becomes an empty text, so an update could wipe a name or phone number that is already stored."
+evidence = ["src/contacts/import.py: name=row.get(\"name\", \"\")", "src/contacts/import.py: phone=row.get(\"phone\", \"\")"]
+
+[[points]]
+kind = "unknown"
+text = "It is not said what to do with the duplicates that already exist."
+
+[[points]]
+kind = "test"
+text = "Test that importing the same list twice leaves one contact for each person."

@@ -1,0 +1,86 @@
+title = "Posts are skipped when scrolling the feed"
+kind = "conflict"
+issue = '''
+While scrolling through the feed, people see some posts twice and never see others. It
+happens when new posts arrive. Fix this without breaking the mobile app.
+'''
+
+[[sources]]
+path = "src/feed/query.ts"
+kind = "code"
+text = '''
+const PAGE_SIZE = 20;
+
+export async function feedPage(userId: string, page: number) {
+  return db.query(
+    `SELECT id, author_id, body, created_at FROM posts
+     WHERE author_id IN (SELECT followed_id FROM follows WHERE follower_id = $1)
+     ORDER BY created_at DESC
+     LIMIT $2 OFFSET $3`,
+    [userId, PAGE_SIZE, page * PAGE_SIZE],
+  );
+}
+'''
+
+[[sources]]
+path = "src/feed/routes.ts"
+kind = "code"
+text = '''
+router.get("/feed", requireLogin, async (req, res) => {
+  const page = Number(req.query.page ?? 1);
+  res.json({ posts: await feedPage(req.user.id, page), next: page + 1 });
+});
+'''
+
+[[sources]]
+path = "docs/mobile.md"
+kind = "docs"
+text = '''
+# What the mobile app relies on
+
+- `GET /feed?page=0` returns the newest posts.
+- The app sends the number in `next` as `page` to get more. It expects a number.
+- About a third of our users never update the app.
+'''
+
+[[sources]]
+path = "db/schema.sql"
+kind = "code"
+text = '''
+CREATE TABLE posts (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  author_id bigint NOT NULL,
+  body text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX posts_by_author ON posts (author_id, created_at DESC);
+'''
+
+[[points]]
+kind = "component"
+text = "Pages are found by counting rows from the top, so new posts push older ones onto the next page. This is the cause."
+evidence = ["src/feed/query.ts: LIMIT $2 OFFSET $3"]
+
+[[points]]
+kind = "component"
+text = "Continue from the last post seen instead of a page number."
+
+[[points]]
+kind = "component"
+text = "Several posts can have the same created_at, so the order also needs the id to be stable."
+evidence = ["src/feed/query.ts: ORDER BY created_at DESC"]
+
+[[points]]
+kind = "component"
+text = "The app expects next to be a number and many people never update, so the old way must keep working."
+evidence = ["docs/mobile.md: It expects a number", "docs/mobile.md: never update the app"]
+
+[[points]]
+kind = "component"
+text = "Without a page number the server starts at page 1, but the first page is 0, so the newest 20 posts are skipped."
+evidence = ["src/feed/routes.ts: Number(req.query.page ?? 1)", "docs/mobile.md: GET /feed?page=0"]
+
+[[points]]
+kind = "test"
+text = "Test that adding posts between two requests neither repeats nor skips a post."

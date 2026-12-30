@@ -1,0 +1,131 @@
+title = "Let customers cancel an order before it ships"
+kind = "cross-file"
+issue = '''
+Support cancels about 40 orders a day by hand. Let customers cancel their own order
+from the order page, as long as it has not shipped. They should get their money back
+and a confirmation email.
+'''
+
+[[sources]]
+path = "src/orders/models.py"
+kind = "code"
+text = '''
+class OrderStatus(StrEnum):
+    PENDING = "pending"
+    PAID = "paid"
+    PACKING = "packing"
+    SHIPPED = "shipped"
+    CANCELED = "canceled"
+
+
+class Order(Model):
+    id: int
+    customer_id: int
+    status: OrderStatus
+    payment_id: str | None
+    lines: list[OrderLine]
+'''
+
+[[sources]]
+path = "src/orders/service.py"
+kind = "code"
+text = '''
+from .inventory import release, reserve
+from .models import Order, OrderStatus
+
+
+def place_order(customer, cart) -> Order:
+    order = Order.create(customer_id=customer.id, status=OrderStatus.PENDING, lines=cart.lines)
+    for line in order.lines:
+        reserve(line.sku, line.quantity)
+    return order
+
+
+def support_cancel(order: Order) -> None:
+    """Used by the support console. Refunds are made by hand in the payment dashboard."""
+    order.update(status=OrderStatus.CANCELED)
+    for line in order.lines:
+        release(line.sku, line.quantity)
+'''
+
+[[sources]]
+path = "src/orders/inventory.py"
+kind = "code"
+text = '''
+def reserve(sku: str, quantity: int) -> None:
+    Stock.where(sku=sku).update(available=Stock.available - quantity)
+
+
+def release(sku: str, quantity: int) -> None:
+    Stock.where(sku=sku).update(available=Stock.available + quantity)
+'''
+
+[[sources]]
+path = "src/orders/routes.py"
+kind = "code"
+text = '''
+@router.get("/orders/{order_id}")
+def show_order(order_id: int, customer=Depends(current_customer)):
+    order = Order.get(order_id)
+    if order.customer_id != customer.id:
+        raise HTTPException(404)
+    return order
+'''
+
+[[sources]]
+path = "src/payments/client.py"
+kind = "code"
+text = '''
+class PaymentClient:
+    def charge(self, amount: int, source: str) -> str: ...
+
+    def refund(self, payment_id: str, *, idempotency_key: str) -> None:
+        """Refund in full. Repeating a call with the same key refunds once."""
+        self._post(f"/payments/{payment_id}/refund", key=idempotency_key)
+'''
+
+[[sources]]
+path = "src/warehouse/worker.py"
+kind = "code"
+text = '''
+def pick_next() -> None:
+    order = Order.where(status=OrderStatus.PAID).oldest()
+    order.update(status=OrderStatus.PACKING)
+    print_label(order)
+
+
+def mark_shipped(order_id: int) -> None:
+    Order.get(order_id).update(status=OrderStatus.SHIPPED)
+'''
+
+[[points]]
+kind = "requirement"
+text = "Cancelling is refused once the order has shipped."
+
+[[points]]
+kind = "requirement"
+text = "A customer can cancel only their own order, as the order page already checks."
+evidence = ["src/orders/routes.py: if order.customer_id != customer.id:"]
+
+[[points]]
+kind = "component"
+text = "The existing support_cancel does not refund, so the new path must call the payment client's refund."
+evidence = ["src/orders/service.py: Refunds are made by hand", "src/payments/client.py: def refund("]
+
+[[points]]
+kind = "component"
+text = "Reserved stock has to be released when an order is cancelled."
+evidence = ["src/orders/service.py: release(line.sku, line.quantity)", "src/orders/inventory.py: def release("]
+
+[[points]]
+kind = "component"
+text = "The warehouse can start packing or ship at the same moment, so the status change must be safe against that race."
+evidence = ["src/warehouse/worker.py: order.update(status=OrderStatus.PACKING)", "src/warehouse/worker.py: update(status=OrderStatus.SHIPPED)"]
+
+[[points]]
+kind = "unknown"
+text = "It is unclear whether an order that is already being packed can still be cancelled."
+
+[[points]]
+kind = "test"
+text = "Test that a double click or repeated request refunds only once."

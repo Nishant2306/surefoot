@@ -1,0 +1,102 @@
+title = "Archive projects instead of deleting them"
+kind = "cross-file"
+issue = '''
+People delete projects by accident and we cannot bring them back. Replace deleting with
+archiving. An archived project should disappear everywhere but an admin can restore it.
+'''
+
+[[sources]]
+path = "app/models/project.rb"
+kind = "code"
+text = '''
+class Project < ApplicationRecord
+  belongs_to :team
+  has_many :tasks, dependent: :destroy
+
+  validates :name, uniqueness: { scope: :team_id }
+end
+'''
+
+[[sources]]
+path = "app/controllers/projects_controller.rb"
+kind = "code"
+text = '''
+class ProjectsController < ApplicationController
+  def index
+    @projects = current_team.projects.order(:name)
+  end
+
+  def destroy
+    current_team.projects.find(params[:id]).destroy!
+    redirect_to projects_path
+  end
+end
+'''
+
+[[sources]]
+path = "app/controllers/search_controller.rb"
+kind = "code"
+text = '''
+class SearchController < ApplicationController
+  def show
+    @projects = current_team.projects.where("name ILIKE ?", "%#{params[:q]}%")
+    @tasks = Task.where(project: current_team.projects).matching(params[:q])
+  end
+end
+'''
+
+[[sources]]
+path = "app/jobs/weekly_digest_job.rb"
+kind = "code"
+text = '''
+class WeeklyDigestJob < ApplicationJob
+  def perform
+    Project.find_each { |project| DigestMailer.weekly(project).deliver_later }
+  end
+end
+'''
+
+[[sources]]
+path = "app/models/billing.rb"
+kind = "code"
+text = '''
+class Billing
+  # Teams pay for each project.
+  def self.monthly_total(team)
+    team.projects.count * PRICE_PER_PROJECT
+  end
+end
+'''
+
+[[points]]
+kind = "requirement"
+text = "Only an admin can restore an archived project."
+
+[[points]]
+kind = "component"
+text = "Deleting a project also destroys its tasks, so archiving must keep them."
+evidence = ["app/models/project.rb: has_many :tasks, dependent: :destroy"]
+
+[[points]]
+kind = "component"
+text = "Search must leave out archived projects and their tasks."
+evidence = ["app/controllers/search_controller.rb: @projects = current_team.projects.where", "app/controllers/search_controller.rb: @tasks = Task.where"]
+
+[[points]]
+kind = "component"
+text = "The weekly digest goes through every project and would still send mail for archived ones."
+evidence = ["app/jobs/weekly_digest_job.rb: Project.find_each"]
+
+[[points]]
+kind = "unknown"
+text = "Teams pay per project, and it is not stated whether an archived project should still be billed."
+evidence = ["app/models/billing.rb: team.projects.count * PRICE_PER_PROJECT"]
+
+[[points]]
+kind = "component"
+text = "Project names are unique in a team, so an archived project would block its name from being used again."
+evidence = ["app/models/project.rb: validates :name, uniqueness"]
+
+[[points]]
+kind = "test"
+text = "Test that an archived project is missing from the list, search and digest, and comes back complete when restored."

@@ -38,7 +38,7 @@ packages = ["src/surefoot"]
 [tool.pytest.ini_options]
 markers = ["emulator: needs the Firestore emulator (set FIRESTORE_EMULATOR_HOST)"]
 testpaths = ["tests"]
-pythonpath = ["tests"]
+pythonpath = ["tests", "."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-q --strict-markers"
@@ -58,7 +58,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "ASYNC"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "evals"]
 mypy_path = "tests"
 exclude = ["src/surefoot/fixtures"]
 plugins = ["pydantic.mypy"]

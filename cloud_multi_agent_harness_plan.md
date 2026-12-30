@@ -56,7 +56,7 @@
 3. HTTP API, and Firestore and Cloud Tasks adapters tested against the same rules as the in-memory ones. Add lease renewal, so a lost worker is noticed in seconds. *Done.*
 4. Deployment to Google Cloud with Terraform. *Done.*
 5. Public demo page with the kill-a-worker button. *Done.*
-6. Evaluation on about 25 issues, results write-up and demo recording.
+6. Evaluation on about 25 issues, results write-up and demo recording. *The [requests](evals/CASES.md) and the [method](evals/README.md) are ready. No results yet.*
 
 ## 1. What to build
 

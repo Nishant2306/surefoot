@@ -1,0 +1,109 @@
+title = "Remove the old checkout"
+kind = "cross-file"
+issue = '''
+The new checkout has been on for everyone since March. Remove the new_checkout flag and
+the old code.
+'''
+
+[[sources]]
+path = "src/checkout/index.py"
+kind = "code"
+text = '''
+from .new import new_checkout
+from .old import old_checkout
+
+
+def checkout(cart, user):
+    if flags.enabled("new_checkout", user):
+        return new_checkout(cart, user)
+    return old_checkout(cart, user)
+'''
+
+[[sources]]
+path = "src/checkout/old.py"
+kind = "code"
+text = '''
+def old_checkout(cart, user):
+    total = add_tax(cart.total, user.country)
+    return charge(user, total)
+
+
+def add_tax(amount: int, country: str) -> int:
+    return round(amount * (1 + TAX_RATES.get(country, 0)))
+'''
+
+[[sources]]
+path = "src/checkout/new.py"
+kind = "code"
+text = '''
+from .old import add_tax
+
+
+def new_checkout(cart, user):
+    total = add_tax(cart.total - cart.discount, user.country)
+    return charge(user, total, receipt=True)
+'''
+
+[[sources]]
+path = "src/mobile/api.py"
+kind = "code"
+text = '''
+from checkout.old import old_checkout
+
+
+@post("/mobile/v1/checkout")
+def mobile_checkout(request):
+    """Used by app versions before 5.0."""
+    return old_checkout(request.cart, request.user)
+'''
+
+[[sources]]
+path = "config/flags.yaml"
+kind = "config"
+text = '''
+new_checkout:
+  default: true
+  off_for: [team-118]  # Waiting for their invoice template. Ask Priya.
+new_search:
+  default: false
+'''
+
+[[sources]]
+path = "tests/test_checkout.py"
+kind = "tests"
+text = '''
+@pytest.mark.parametrize("flag", [True, False])
+def test_checkout_charges_the_total(flag, cart, user):
+    with flags.override(new_checkout=flag):
+        assert checkout(cart, user).amount == 1190
+'''
+
+[[points]]
+kind = "component"
+text = "The flag is still off for one team, team-118, so the statement that it is on for everyone is not true."
+evidence = ["config/flags.yaml: off_for: [team-118]"]
+
+[[points]]
+kind = "component"
+text = "The new checkout imports add_tax from the old file, so that function has to move before the file is deleted."
+evidence = ["src/checkout/new.py: from .old import add_tax"]
+
+[[points]]
+kind = "component"
+text = "The mobile API for old app versions calls the old checkout directly, without the flag."
+evidence = ["src/mobile/api.py: return old_checkout(request.cart, request.user)", "src/mobile/api.py: from checkout.old import old_checkout"]
+
+[[points]]
+kind = "component"
+text = "The flag has to be removed from the configuration too."
+evidence = ["config/flags.yaml: new_checkout:"]
+
+[[points]]
+kind = "component"
+text = "The test runs with the flag both on and off and has to be simplified."
+evidence = ["tests/test_checkout.py: @pytest.mark.parametrize(\"flag\", [True, False])"]
+
+[[points]]
+kind = "unknown"
+text = "It is not known how many people still use app versions before 5.0, or whether they may stop working."
+evidence = ["src/mobile/api.py: Used by app versions before 5.0."]

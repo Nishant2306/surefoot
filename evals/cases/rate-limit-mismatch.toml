@@ -1,0 +1,88 @@
+title = "Return a proper error when a client is rate limited"
+kind = "conflict"
+issue = '''
+API clients that go over the limit get a plain 500 error. They should get a 429 with a
+Retry-After header. Keep the limit that we promise in the documentation.
+'''
+
+[[sources]]
+path = "docs/limits.md"
+kind = "docs"
+text = '''
+# Limits
+
+Each API key may make 100 requests a minute. The limit resets at the start of every minute.
+'''
+
+[[sources]]
+path = "src/api/limiter.py"
+kind = "code"
+text = '''
+REQUESTS_PER_MINUTE = 60
+
+
+class RateLimitExceeded(Exception):
+    pass
+
+
+def check(redis, api_key: str, now: float) -> None:
+    window = int(now // 60)
+    count = redis.incr(f"rate:{api_key}:{window}")
+    redis.expire(f"rate:{api_key}:{window}", 120)
+    if count > REQUESTS_PER_MINUTE:
+        raise RateLimitExceeded(api_key)
+'''
+
+[[sources]]
+path = "src/api/app.py"
+kind = "code"
+text = '''
+@app.middleware("http")
+async def limit(request, call_next):
+    limiter.check(redis, request.headers["x-api-key"], time.time())
+    return await call_next(request)
+
+
+@app.exception_handler(NotFound)
+async def not_found(request, error):
+    return JSONResponse({"error": "not_found"}, 404)
+'''
+
+[[sources]]
+path = "tests/test_limiter.py"
+kind = "tests"
+text = '''
+def test_limit_is_enforced(redis):
+    for _ in range(60):
+        check(redis, "key", now=0)
+    with pytest.raises(RateLimitExceeded):
+        check(redis, "key", now=0)
+'''
+
+[[points]]
+kind = "requirement"
+text = "Answer with status 429 and a Retry-After header when the limit is passed."
+
+[[points]]
+kind = "component"
+text = "The documentation promises 100 requests a minute but the code allows 60. They disagree."
+evidence = ["docs/limits.md: 100 requests a minute", "src/api/limiter.py: REQUESTS_PER_MINUTE = 60"]
+
+[[points]]
+kind = "component"
+text = "Nothing turns RateLimitExceeded into a response, which is why clients see a 500."
+evidence = ["src/api/limiter.py: raise RateLimitExceeded(api_key)", "src/api/app.py: limiter.check(redis"]
+
+[[points]]
+kind = "component"
+text = "The existing test fixes the limit at 60 and has to change with it."
+evidence = ["tests/test_limiter.py: for _ in range(60):"]
+
+[[points]]
+kind = "component"
+text = "Retry-After can be worked out from the end of the current one-minute window."
+evidence = ["src/api/limiter.py: window = int(now // 60)"]
+
+[[points]]
+kind = "test"
+text = "Test that a request over the limit gets a 429 with a Retry-After header."

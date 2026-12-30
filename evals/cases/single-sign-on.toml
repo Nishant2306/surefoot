@@ -1,0 +1,87 @@
+title = "Add single sign-on for our biggest customer"
+kind = "gap"
+issue = '''
+Northwind will only renew if their 900 staff can sign in with their company accounts.
+Please add single sign-on. They need it by the end of the quarter.
+'''
+
+[[sources]]
+path = "src/auth/login.py"
+kind = "code"
+text = '''
+from .providers import google
+from .sessions import start_session
+
+
+def login_with_password(email: str, password: str):
+    user = User.find_by_email(email)
+    if user is None or not user.check_password(password):
+        raise InvalidLogin
+    return start_session(user)
+
+
+def login_with_google(code: str):
+    profile = google.exchange(code)
+    user = User.find_by_email(profile.email) or User.create(email=profile.email)
+    return start_session(user)
+'''
+
+[[sources]]
+path = "src/auth/users.py"
+kind = "code"
+text = '''
+class User(Model):
+    id: int
+    email: str
+    password_hash: str | None
+    organization_id: int | None
+
+
+class Organization(Model):
+    id: int
+    name: str
+    email_domain: str | None
+'''
+
+[[sources]]
+path = "docs/tree.txt"
+kind = "tree"
+text = '''
+src/auth/login.py
+src/auth/providers/google.py
+src/auth/sessions.py
+src/auth/users.py
+src/billing/seats.py
+'''
+
+[[points]]
+kind = "unknown"
+text = "The request does not name Northwind's identity provider or the protocol it needs, such as SAML or OpenID Connect."
+
+[[points]]
+kind = "unknown"
+text = "It is not stated whether people who leave Northwind must lose access automatically, or whether password login should be switched off for them."
+
+[[points]]
+kind = "component"
+text = "The Google login shows how an outside login is connected and can serve as a pattern."
+evidence = ["src/auth/login.py: def login_with_google(code: str):"]
+
+[[points]]
+kind = "component"
+text = "Organizations already store an email domain, which can decide who is sent to single sign-on."
+evidence = ["src/auth/users.py: email_domain: str | None"]
+
+[[points]]
+kind = "component"
+text = "The Google login creates a user without an organization, so a new sign-on user would not be linked to Northwind."
+evidence = ["src/auth/login.py: User.create(email=profile.email)", "src/auth/users.py: organization_id: int | None"]
+
+[[points]]
+kind = "unknown"
+text = "The session and billing seat code is listed but not shown, so the effect of 900 new users on seats is not known."
+evidence = ["docs/tree.txt: src/billing/seats.py"]
+
+[[points]]
+kind = "test"
+text = "Test that someone from another organization or domain cannot sign in through Northwind's single sign-on."

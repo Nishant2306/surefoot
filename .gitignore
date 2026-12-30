@@ -17,3 +17,6 @@ build/
 .terraform/
 .claude/
 *.tfvars
+
+# Practice runs with the scripted model.
+evals/results/fake/

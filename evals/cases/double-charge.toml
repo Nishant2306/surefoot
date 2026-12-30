@@ -1,0 +1,104 @@
+title = "Some customers are charged twice"
+kind = "clear"
+issue = '''
+About one customer in a thousand is charged twice for the same order. It happens most
+when the site is busy. Find out why and make sure it cannot happen.
+'''
+
+[[sources]]
+path = "internal/checkout/pay.go"
+kind = "code"
+text = '''
+package checkout
+
+func Pay(ctx context.Context, order *Order, card string) error {
+	if order.Paid {
+		return nil
+	}
+	chargeID, err := gateway.Charge(ctx, order.TotalCents, card)
+	if err != nil {
+		return err
+	}
+	order.Paid = true
+	order.ChargeID = chargeID
+	return store.Save(ctx, order)
+}
+'''
+
+[[sources]]
+path = "internal/gateway/client.go"
+kind = "code"
+text = '''
+package gateway
+
+// Charge takes the money and returns the id of the charge.
+func Charge(ctx context.Context, cents int, card string) (string, error) {
+	return post(ctx, "/charges", charge{Cents: cents, Card: card}, nil)
+}
+
+func post(ctx context.Context, path string, body any, headers map[string]string) (string, error) {
+	var lastErr error
+	for i := 0; i < 3; i++ {
+		id, err := send(ctx, path, body, headers, 5*time.Second)
+		if err == nil {
+			return id, nil
+		}
+		lastErr = err
+	}
+	return "", lastErr
+}
+'''
+
+[[sources]]
+path = "docs/gateway.md"
+kind = "docs"
+text = '''
+# Notes on the payment gateway
+
+- Send an `Idempotency-Key` header to make repeating a request safe. A repeated key
+  returns the first charge.
+- At busy times an answer can take up to 20 seconds.
+'''
+
+[[sources]]
+path = "web/checkout.js"
+kind = "code"
+text = '''
+payButton.addEventListener("click", async () => {
+  const response = await fetch("/pay", { method: "POST", body: new FormData(form) });
+  if (response.ok) location.href = "/thanks";
+});
+'''
+
+[[points]]
+kind = "component"
+text = "The client gives up after 5 seconds and tries again, but the gateway can take 20 seconds, so a charge that went through is repeated."
+evidence = ["internal/gateway/client.go: 5*time.Second", "docs/gateway.md: up to 20 seconds"]
+
+[[points]]
+kind = "component"
+text = "Charges are sent without an Idempotency-Key, although the gateway supports one."
+evidence = ["internal/gateway/client.go: charge{Cents: cents, Card: card}, nil)", "docs/gateway.md: Send an `Idempotency-Key` header"]
+
+[[points]]
+kind = "requirement"
+text = "The key must stay the same for every try of one order, for example by using the order's id."
+
+[[points]]
+kind = "component"
+text = "Two requests at the same time can both see that the order is not paid and both charge it."
+evidence = ["internal/checkout/pay.go: if order.Paid {"]
+
+[[points]]
+kind = "component"
+text = "If saving fails after the charge, the order stays unpaid and the next attempt charges again."
+evidence = ["internal/checkout/pay.go: return store.Save(ctx, order)"]
+
+[[points]]
+kind = "component"
+text = "The pay button stays active while the request runs, so an impatient customer can click twice."
+evidence = ["web/checkout.js: payButton.addEventListener(\"click\""]
+
+[[points]]
+kind = "test"
+text = "Test that a slow answer followed by a retry, or two requests at once, results in a single charge."

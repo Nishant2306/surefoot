@@ -1,0 +1,105 @@
+title = "Show prices in the customer's currency"
+kind = "cross-file"
+issue = '''
+We are opening in Japan and Germany. Show prices in yen and euros to customers there.
+Prices are set by hand for each currency, not converted.
+'''
+
+[[sources]]
+path = "src/catalog/product.ts"
+kind = "code"
+text = '''
+export interface Product {
+  id: string;
+  name: string;
+  priceCents: number; // US dollars.
+}
+'''
+
+[[sources]]
+path = "src/catalog/format.ts"
+kind = "code"
+text = '''
+export function formatPrice(cents: number): string {
+  return `$${(cents / 100).toFixed(2)}`;
+}
+'''
+
+[[sources]]
+path = "src/cart/total.ts"
+kind = "code"
+text = '''
+export function cartTotal(items: CartItem[]): number {
+  return items.reduce((sum, item) => sum + item.product.priceCents * item.quantity, 0);
+}
+
+export function qualifiesForFreeShipping(items: CartItem[]): boolean {
+  return cartTotal(items) >= 5000;
+}
+'''
+
+[[sources]]
+path = "src/checkout/pay.ts"
+kind = "code"
+text = '''
+export async function pay(order: Order, card: string) {
+  return stripe.charges.create({
+    amount: cartTotal(order.items),
+    currency: "usd",
+    source: card,
+  });
+}
+'''
+
+[[sources]]
+path = "src/emails/receipt.ts"
+kind = "code"
+text = '''
+export function receipt(order: Order): string {
+  return `Thanks for your order. You paid $${(cartTotal(order.items) / 100).toFixed(2)}.`;
+}
+'''
+
+[[sources]]
+path = "src/customers/customer.ts"
+kind = "code"
+text = '''
+export interface Customer {
+  id: string;
+  email: string;
+  country: string; // ISO code, such as "JP".
+}
+'''
+
+[[points]]
+kind = "requirement"
+text = "Prices are set separately for each currency and not converted."
+
+[[points]]
+kind = "component"
+text = "Yen has no cents, so dividing by 100 and showing two decimals is wrong for it."
+evidence = ["src/catalog/format.ts: (cents / 100).toFixed(2)"]
+
+[[points]]
+kind = "component"
+text = "The payment is always charged in US dollars and must use the same currency as the price shown."
+evidence = ["src/checkout/pay.ts: currency: \"usd\""]
+
+[[points]]
+kind = "component"
+text = "The receipt email formats dollars by itself, separately from formatPrice."
+evidence = ["src/emails/receipt.ts: You paid $"]
+
+[[points]]
+kind = "component"
+text = "Free shipping starts at a fixed 5000 cents, which would mean 5000 yen or 50 euros."
+evidence = ["src/cart/total.ts: cartTotal(items) >= 5000"]
+
+[[points]]
+kind = "component"
+text = "Product holds a single price in dollars and needs a price for each currency."
+evidence = ["src/catalog/product.ts: priceCents: number"]
+
+[[points]]
+kind = "test"
+text = "Test that yen are shown and charged without decimals."

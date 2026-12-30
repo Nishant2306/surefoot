@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterable
 from importlib.resources import files
 from importlib.resources.abc import Traversable
 
@@ -62,16 +63,20 @@ def load_snapshot(snapshot_id: str) -> Snapshot:
 def _read(folder: Traversable) -> Snapshot:
     manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
     issue = (folder / "issue.md").read_text("utf-8")
-    digest = hashlib.sha256(issue.encode())
     sources = []
     for entry in manifest["sources"]:
         text = folder.joinpath("files", *entry["path"].split("/")).read_text("utf-8")
-        digest.update(f"\0{entry['id']}\0{entry['path']}\0{text}".encode())
         sources.append(Source(**entry, lines=tuple(text.splitlines())))
+    return freeze(manifest["id"], manifest["title"], issue, sources)
+
+
+def freeze(snapshot_id: str, title: str, issue: str, sources: Iterable[Source]) -> Snapshot:
+    """Build a snapshot with a fingerprint of everything an agent will read."""
+    sources = tuple(sources)
+    digest = hashlib.sha256(issue.encode())
+    for source in sources:
+        text = "\n".join(source.lines)
+        digest.update(f"\0{source.id}\0{source.path}\0{text}".encode())
     return Snapshot(
-        id=manifest["id"],
-        title=manifest["title"],
-        issue=issue,
-        sources=tuple(sources),
-        sha256=digest.hexdigest(),
+        id=snapshot_id, title=title, issue=issue, sources=sources, sha256=digest.hexdigest()
     )

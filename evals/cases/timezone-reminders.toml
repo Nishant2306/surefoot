@@ -1,0 +1,98 @@
+title = "Appointment reminders arrive in the middle of the night"
+kind = "cross-file"
+issue = '''
+Patients in California get their "appointment tomorrow" reminder at 1 am. Reminders
+should go out at 9 am in the patient's own time zone.
+'''
+
+[[sources]]
+path = "src/reminders/job.py"
+kind = "code"
+text = '''
+def send_due_reminders(now: datetime) -> int:
+    """Started once a day by cron."""
+    tomorrow = (now + timedelta(days=1)).date()
+    sent = 0
+    for appointment in Appointment.on_day(tomorrow):
+        send_sms(appointment.patient.phone, message(appointment))
+        sent += 1
+    return sent
+
+
+def message(appointment) -> str:
+    return f"Reminder: you have an appointment at {appointment.starts_at:%H:%M} tomorrow."
+'''
+
+[[sources]]
+path = "deploy/crontab"
+kind = "config"
+text = '''
+# Times are in UTC.
+0 9 * * *  python -m reminders.job
+30 2 * * * python -m reports.nightly
+'''
+
+[[sources]]
+path = "src/patients/models.py"
+kind = "code"
+text = '''
+class Patient(Model):
+    id: int
+    name: str
+    phone: str
+    clinic_id: int
+
+
+class Clinic(Model):
+    id: int
+    name: str
+    timezone: str  # For example "America/Los_Angeles".
+'''
+
+[[sources]]
+path = "src/appointments/models.py"
+kind = "code"
+text = '''
+class Appointment(Model):
+    patient_id: int
+    starts_at: datetime  # Stored in UTC.
+    reminded_at: datetime | None = None
+
+    @classmethod
+    def on_day(cls, day: date) -> list["Appointment"]:
+        start = datetime.combine(day, time(), UTC)
+        return cls.where(cls.starts_at >= start, cls.starts_at < start + timedelta(days=1))
+'''
+
+[[points]]
+kind = "requirement"
+text = "Send the reminder at 9 am in the patient's own time zone."
+
+[[points]]
+kind = "component"
+text = "The job runs once a day at 9:00 UTC, so it has to run more often, for example every hour."
+evidence = ["deploy/crontab: 0 9 * * *", "deploy/crontab: # Times are in UTC."]
+
+[[points]]
+kind = "component"
+text = "Patients have no time zone of their own. Only the clinic has one."
+evidence = ["src/patients/models.py: timezone: str", "src/patients/models.py: class Patient(Model):"]
+
+[[points]]
+kind = "component"
+text = "The message prints the appointment time in UTC, so patients are told the wrong hour."
+evidence = ["src/reminders/job.py: starts_at:%H:%M", "src/appointments/models.py: # Stored in UTC."]
+
+[[points]]
+kind = "component"
+text = "Tomorrow is worked out as a UTC day, which can be a different day for the patient."
+evidence = ["src/reminders/job.py: tomorrow = (now + timedelta(days=1)).date()", "src/appointments/models.py: start = datetime.combine(day, time(), UTC)"]
+
+[[points]]
+kind = "component"
+text = "reminded_at exists but is never set. A job that runs more often needs it to avoid sending twice."
+evidence = ["src/appointments/models.py: reminded_at"]
+
+[[points]]
+kind = "test"
+text = "Test a change to or from daylight saving time, or patients in different time zones."

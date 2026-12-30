@@ -1,0 +1,102 @@
+title = "Retry webhooks that fail"
+kind = "clear"
+issue = '''
+When a customer's server is down for a minute they lose our webhook for good. Retry
+failed deliveries for up to 24 hours with growing pauses. Customers must be able to tell
+a retry from a new event.
+'''
+
+[[sources]]
+path = "internal/webhook/send.go"
+kind = "code"
+text = '''
+package webhook
+
+func Send(ctx context.Context, sub Subscription, event Event) error {
+	body, err := json.Marshal(event)
+	if err != nil {
+		return err
+	}
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, sub.URL, bytes.NewReader(body))
+	req.Header.Set("X-Signature", sign(sub.Secret, body))
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		log.Printf("webhook %s failed: %v", sub.ID, err)
+		return nil
+	}
+	defer resp.Body.Close()
+	return nil
+}
+'''
+
+[[sources]]
+path = "internal/webhook/event.go"
+kind = "code"
+text = '''
+package webhook
+
+type Event struct {
+	Type      string          `json:"type"`
+	CreatedAt time.Time       `json:"created_at"`
+	Data      json.RawMessage `json:"data"`
+}
+'''
+
+[[sources]]
+path = "internal/jobs/queue.go"
+kind = "code"
+text = '''
+package jobs
+
+// Enqueue runs a job in the background. A job that returns an error is run again
+// after the delay chosen by its Backoff, until MaxAge has passed.
+func Enqueue(ctx context.Context, job Job, opts Options) error
+
+type Options struct {
+	Backoff func(attempt int) time.Duration
+	MaxAge  time.Duration
+}
+'''
+
+[[sources]]
+path = "docs/webhooks.md"
+kind = "docs"
+text = '''
+# Webhooks
+
+We send a POST request for every event. Reply with any 2xx status within 10 seconds.
+Every request has an `X-Signature` header.
+'''
+
+[[points]]
+kind = "requirement"
+text = "Retry failed deliveries for up to 24 hours, with pauses that grow."
+
+[[points]]
+kind = "component"
+text = "Send hides errors: it logs a failed request and returns nil, so nothing can retry it."
+evidence = ["internal/webhook/send.go: log.Printf(\"webhook %s failed"]
+
+[[points]]
+kind = "component"
+text = "Send never looks at the response status, so a 500 answer counts as delivered."
+evidence = ["internal/webhook/send.go: defer resp.Body.Close()", "docs/webhooks.md: Reply with any 2xx status"]
+
+[[points]]
+kind = "component"
+text = "Events have no id. One is needed so customers can recognise a retry."
+evidence = ["internal/webhook/event.go: type Event struct"]
+
+[[points]]
+kind = "component"
+text = "The existing job queue already supports backoff and a maximum age and can be reused."
+evidence = ["internal/jobs/queue.go: Backoff func(attempt int)", "internal/jobs/queue.go: MaxAge  time.Duration"]
+
+[[points]]
+kind = "component"
+text = "The default HTTP client has no timeout, although the documentation promises 10 seconds."
+evidence = ["internal/webhook/send.go: http.DefaultClient.Do(req)", "docs/webhooks.md: within 10 seconds"]
+
+[[points]]
+kind = "test"
+text = "Test that a 5xx answer or a connection error leads to a retry with the same event id."

@@ -1,0 +1,94 @@
+title = "Let viewers see reports"
+kind = "cross-file"
+issue = '''
+People with the viewer role should be able to open reports. They must not see salaries
+or change anything.
+'''
+
+[[sources]]
+path = "src/auth/roles.ts"
+kind = "code"
+text = '''
+export const permissions = {
+  owner: ["reports:read", "reports:write", "members:write", "salaries:read"],
+  editor: ["reports:read", "reports:write"],
+  viewer: ["projects:read"],
+} as const;
+'''
+
+[[sources]]
+path = "src/reports/routes.ts"
+kind = "code"
+text = '''
+router.get("/reports/:id", can("reports:read"), async (req, res) => {
+  res.json(await reports.load(req.params.id));
+});
+
+router.get("/reports/:id/export", can("reports:read"), async (req, res) => {
+  res.attachment("report.csv").send(await reports.toCsv(req.params.id));
+});
+
+router.post("/reports/:id/share", can("reports:read"), async (req, res) => {
+  res.json({ link: await reports.createPublicLink(req.params.id) });
+});
+'''
+
+[[sources]]
+path = "src/reports/load.ts"
+kind = "code"
+text = '''
+export async function load(id: string) {
+  const report = await db.reports.get(id);
+  // The team cost report includes a salary for each person.
+  return { ...report, rows: await db.query(report.sql) };
+}
+'''
+
+[[sources]]
+path = "src/web/ReportPage.tsx"
+kind = "code"
+text = '''
+export function ReportPage({ report, user }: Props) {
+  return (
+    <Page title={report.name}>
+      <Table rows={report.rows} />
+      {user.role !== "owner" && user.role !== "editor" ? null : <EditButton />}
+      <ShareButton />
+    </Page>
+  );
+}
+'''
+
+[[points]]
+kind = "component"
+text = "Viewers need the reports:read permission, which they do not have now."
+evidence = ["src/auth/roles.ts: viewer: [\"projects:read\"]"]
+
+[[points]]
+kind = "component"
+text = "Loading a report returns every row, including salaries, and does not check salaries:read."
+evidence = ["src/reports/load.ts: includes a salary for each person", "src/reports/load.ts: rows: await db.query(report.sql)"]
+
+[[points]]
+kind = "component"
+text = "Editors can already see salaries through the same report, although only owners have that permission."
+evidence = ["src/auth/roles.ts: editor: [\"reports:read\", \"reports:write\"]"]
+
+[[points]]
+kind = "component"
+text = "Creating a public link needs only reports:read, so viewers would be able to share reports with anyone."
+evidence = ["src/reports/routes.ts: router.post(\"/reports/:id/share\", can(\"reports:read\")"]
+
+[[points]]
+kind = "component"
+text = "The export uses the same permission and would hand viewers the salaries as a file."
+evidence = ["src/reports/routes.ts: router.get(\"/reports/:id/export\", can(\"reports:read\")"]
+
+[[points]]
+kind = "component"
+text = "The report page shows the share button to everyone and has to hide it from viewers."
+evidence = ["src/web/ReportPage.tsx: <ShareButton />"]
+
+[[points]]
+kind = "test"
+text = "Test that a viewer gets a report without salaries, from the page and from the export."

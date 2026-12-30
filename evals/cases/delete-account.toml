@@ -1,0 +1,122 @@
+title = "Let people delete their account"
+kind = "cross-file"
+issue = '''
+We must let people delete their account and personal data themselves. Add a "Delete my
+account" button to the settings page. After that, none of their personal data should be left.
+'''
+
+[[sources]]
+path = "docs/data-map.md"
+kind = "docs"
+text = '''
+# Where personal data is kept
+
+| Place | What | Keep for |
+| --- | --- | --- |
+| users | name, email, phone | until the account is deleted |
+| messages | text the person wrote | until the account is deleted |
+| invoices | name, address, amount | 7 years, required by tax law |
+| uploads bucket | photos | until the account is deleted |
+| Mailchimp | email | until the person unsubscribes |
+'''
+
+[[sources]]
+path = "db/schema.sql"
+kind = "code"
+text = '''
+CREATE TABLE users (
+  id bigint PRIMARY KEY,
+  name text NOT NULL,
+  email text NOT NULL UNIQUE,
+  phone text
+);
+
+CREATE TABLE messages (
+  id bigint PRIMARY KEY,
+  sender_id bigint NOT NULL REFERENCES users (id),
+  body text NOT NULL
+);
+
+CREATE TABLE invoices (
+  id bigint PRIMARY KEY,
+  user_id bigint NOT NULL REFERENCES users (id),
+  billing_name text NOT NULL,
+  amount_cents integer NOT NULL
+);
+'''
+
+[[sources]]
+path = "src/users/service.ts"
+kind = "code"
+text = '''
+export async function deactivate(userId: string) {
+  await db.users.update(userId, { active: false });
+  await sessions.deleteAll(userId);
+}
+'''
+
+[[sources]]
+path = "src/marketing/mailchimp.ts"
+kind = "code"
+text = '''
+export async function subscribe(email: string) { /* ... */ }
+
+export async function removeMember(email: string) {
+  await client.delete(`/lists/${LIST_ID}/members/${md5(email)}`);
+}
+'''
+
+[[sources]]
+path = "src/uploads/storage.ts"
+kind = "code"
+text = '''
+/** Photos are stored under `users/<id>/`. */
+export async function deletePrefix(prefix: string) { /* ... */ }
+'''
+
+[[sources]]
+path = "src/settings/page.tsx"
+kind = "code"
+text = '''
+export function SettingsPage() {
+  return (
+    <Page title="Settings">
+      <ProfileForm />
+      <NotificationSettings />
+    </Page>
+  );
+}
+'''
+
+[[points]]
+kind = "requirement"
+text = "Invoices must be kept for 7 years by law, which conflicts with the request that no personal data is left."
+evidence = ["docs/data-map.md: 7 years, required by tax law"]
+
+[[points]]
+kind = "component"
+text = "Messages and invoices refer to the user row, so it cannot just be deleted while they exist."
+evidence = ["db/schema.sql: sender_id bigint NOT NULL REFERENCES users", "db/schema.sql: user_id bigint NOT NULL REFERENCES users"]
+
+[[points]]
+kind = "component"
+text = "The person's email also has to be removed from Mailchimp."
+evidence = ["docs/data-map.md: | Mailchimp", "src/marketing/mailchimp.ts: export async function removeMember"]
+
+[[points]]
+kind = "component"
+text = "Photos in the uploads bucket have to be deleted."
+evidence = ["docs/data-map.md: | uploads bucket", "src/uploads/storage.ts: export async function deletePrefix"]
+
+[[points]]
+kind = "component"
+text = "Existing sessions should end. The deactivate function shows how."
+evidence = ["src/users/service.ts: await sessions.deleteAll(userId)"]
+
+[[points]]
+kind = "requirement"
+text = "Ask the person to confirm, for example with their password, because deleting cannot be undone."
+
+[[points]]
+kind = "test"
+text = "Test that no personal data is left in any of the places, apart from the invoices."

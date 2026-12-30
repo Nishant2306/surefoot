@@ -1,0 +1,88 @@
+title = "Large profile pictures break the profile page"
+kind = "clear"
+issue = '''
+Someone uploaded a 48 MB photo as their profile picture and their profile page now takes
+ten seconds to load. Limit profile pictures to 5 MB and shrink them to 512 by 512 pixels
+or less. Only JPEG and PNG should be accepted.
+'''
+
+[[sources]]
+path = "src/profile/avatar.ts"
+kind = "code"
+text = '''
+import { storage } from "../storage";
+import { db } from "../db";
+
+export async function saveAvatar(userId: string, file: UploadedFile) {
+  const key = `avatars/${userId}/${file.name}`;
+  await storage.put(key, file.data, { contentType: file.mimetype });
+  await db.users.update(userId, { avatarKey: key });
+  return key;
+}
+'''
+
+[[sources]]
+path = "src/profile/routes.ts"
+kind = "code"
+text = '''
+router.post("/me/avatar", requireLogin, async (req, res) => {
+  const file = req.files?.avatar;
+  if (!file) return res.status(400).json({ error: "missing_file" });
+  const key = await saveAvatar(req.user.id, file);
+  res.json({ key });
+});
+'''
+
+[[sources]]
+path = "src/server.ts"
+kind = "code"
+text = '''
+app.use(fileUpload({ limits: { fileSize: 50 * 1024 * 1024 } }));
+app.use("/", profileRoutes);
+app.use("/documents", documentRoutes); // Contracts can be up to 50 MB.
+'''
+
+[[sources]]
+path = "package.json"
+kind = "config"
+text = '''
+{
+  "dependencies": {
+    "express": "^4.19.0",
+    "express-fileupload": "^1.5.0",
+    "sharp": "^0.33.0"
+  }
+}
+'''
+
+[[points]]
+kind = "requirement"
+text = "Refuse profile pictures larger than 5 MB."
+
+[[points]]
+kind = "requirement"
+text = "Accept only JPEG and PNG, checked from the file's content and not only the type the browser claims."
+evidence = ["src/profile/avatar.ts: contentType: file.mimetype"]
+
+[[points]]
+kind = "component"
+text = "The 50 MB limit is shared with document uploads, so it must not simply be lowered for the whole server."
+evidence = ["src/server.ts: fileSize: 50 * 1024 * 1024", "src/server.ts: Contracts can be up to 50 MB"]
+
+[[points]]
+kind = "component"
+text = "saveAvatar stores the original file unchanged, so resizing to 512 by 512 belongs there."
+evidence = ["src/profile/avatar.ts: await storage.put(key, file.data"]
+
+[[points]]
+kind = "component"
+text = "The sharp image library is already a dependency and can do the resizing."
+evidence = ["package.json: \"sharp\""]
+
+[[points]]
+kind = "unknown"
+text = "It is not stated what happens to large pictures that were uploaded before the change."
+
+[[points]]
+kind = "test"
+text = "Test that a file over the limit and a file of another type are both refused."

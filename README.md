@@ -13,7 +13,7 @@ checks them. Every factual claim cites real lines in the repository snapshot.
 **[Try the live demo](https://surefoot-api-7h7tvcgcnq-uc.a.run.app):** start a run on Google Cloud, kill one of its
 workers, and watch another one take over.
 
-> **Status:** the API, workers and demo page run on Google Cloud. An evaluation is next. See the [plan](cloud_multi_agent_harness_plan.md).
+> **Status:** the API, workers and demo page run on Google Cloud. An [evaluation](evals/README.md) on 25 test requests is built and not run yet. See the [plan](cloud_multi_agent_harness_plan.md).
 
 ## Try it
 

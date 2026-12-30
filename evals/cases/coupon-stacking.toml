@@ -1,0 +1,84 @@
+title = "Allow two coupons on one order"
+kind = "conflict"
+issue = '''
+Marketing wants customers to be able to use two coupons on the same order. The second
+coupon should apply to what is left after the first.
+'''
+
+[[sources]]
+path = "src/pricing/coupons.py"
+kind = "code"
+text = '''
+@dataclass
+class Coupon:
+    code: str
+    percent: int = 0
+    amount_cents: int = 0
+
+
+def apply(total_cents: int, coupon: Coupon) -> int:
+    if coupon.percent:
+        return total_cents - total_cents * coupon.percent // 100
+    return total_cents - coupon.amount_cents
+'''
+
+[[sources]]
+path = "src/orders/models.py"
+kind = "code"
+text = '''
+class Order(Model):
+    id: int
+    total_cents: int
+    coupon_code: str | None = None
+'''
+
+[[sources]]
+path = "docs/terms.md"
+kind = "docs"
+text = '''
+# Coupon terms
+
+Only one coupon can be used for each order. Coupons cannot be exchanged for cash.
+'''
+
+[[sources]]
+path = "tests/test_coupons.py"
+kind = "tests"
+text = '''
+def test_a_second_coupon_is_refused(order):
+    order.use(Coupon("TEN", percent=10))
+    with pytest.raises(CouponError):
+        order.use(Coupon("FIVE", amount_cents=500))
+'''
+
+[[points]]
+kind = "requirement"
+text = "The second coupon applies to the amount left after the first."
+
+[[points]]
+kind = "component"
+text = "The published terms allow only one coupon for each order, which contradicts the request, so they have to change."
+evidence = ["docs/terms.md: Only one coupon can be used for each order"]
+
+[[points]]
+kind = "component"
+text = "An existing test requires a second coupon to be refused and has to change."
+evidence = ["tests/test_coupons.py: def test_a_second_coupon_is_refused(order):"]
+
+[[points]]
+kind = "component"
+text = "An order stores only one coupon code and needs room for two."
+evidence = ["src/orders/models.py: coupon_code: str | None = None"]
+
+[[points]]
+kind = "component"
+text = "A fixed amount can push the total below zero, because nothing stops it. A second coupon makes that more likely."
+evidence = ["src/pricing/coupons.py: return total_cents - coupon.amount_cents"]
+
+[[points]]
+kind = "unknown"
+text = "With one percentage and one fixed coupon the order changes the price, and the request does not say which comes first."
+
+[[points]]
+kind = "unknown"
+text = "It is not said whether the same coupon may be used twice on one order."

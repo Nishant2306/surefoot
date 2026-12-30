@@ -1,0 +1,81 @@
+title = "Uploads over 5 MB fail with a blank page"
+kind = "conflict"
+issue = '''
+Customers report that attaching a file to a ticket sometimes shows a blank page. It
+seems to happen with bigger files. Our help page says 10 MB is fine, so it should be.
+'''
+
+[[sources]]
+path = "docs/help/attachments.md"
+kind = "docs"
+text = '''
+# Attachments
+
+You can attach files up to 10 MB to a ticket. PDF, PNG, JPEG and ZIP are supported.
+'''
+
+[[sources]]
+path = "deploy/nginx.conf"
+kind = "config"
+text = '''
+server {
+  listen 443 ssl;
+  client_max_body_size 5m;
+
+  location / {
+    proxy_pass http://app:3000;
+  }
+}
+'''
+
+[[sources]]
+path = "src/tickets/attachments.js"
+kind = "code"
+text = '''
+const MAX_BYTES = 20 * 1024 * 1024;
+
+async function attach(ticketId, file) {
+  if (file.size > MAX_BYTES) throw new UserError("That file is too large.");
+  const url = await bucket.upload(file);
+  return db.attachments.insert({ ticketId, url, name: file.name });
+}
+'''
+
+[[sources]]
+path = "src/tickets/form.js"
+kind = "code"
+text = '''
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const response = await fetch(form.action, { method: "POST", body: new FormData(form) });
+  document.body.innerHTML = await response.text();
+});
+'''
+
+[[points]]
+kind = "requirement"
+text = "Files up to 10 MB must work, as the help page promises."
+evidence = ["docs/help/attachments.md: up to 10 MB"]
+
+[[points]]
+kind = "component"
+text = "nginx refuses request bodies over 5 MB before they reach the app. This is the cause."
+evidence = ["deploy/nginx.conf: client_max_body_size 5m;"]
+
+[[points]]
+kind = "component"
+text = "There are three different limits: 10 MB in the help page, 5 MB in nginx and 20 MB in the app."
+evidence = ["src/tickets/attachments.js: const MAX_BYTES = 20", "deploy/nginx.conf: client_max_body_size 5m;"]
+
+[[points]]
+kind = "component"
+text = "The form puts whatever comes back on the page without checking the status, which is why people see a blank page."
+evidence = ["src/tickets/form.js: document.body.innerHTML = await response.text();"]
+
+[[points]]
+kind = "component"
+text = "The nginx limit has to be a little above 10 MB, because the form adds data around the file."
+
+[[points]]
+kind = "test"
+text = "Test a file just under 10 MB and one just over it, through nginx and not only against the app."
