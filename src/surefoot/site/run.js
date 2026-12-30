@@ -9,6 +9,13 @@ export const NAMES = {
   revise: "Writer, second pass",
   final_review: "Reviewer, second pass",
 };
+export const JOBS = {
+  plan: "Splits up the work",
+  requirements: "Finds what is being asked",
+  repository: "Finds the code it affects",
+  draft: "Combines it into one brief",
+  review: "Checks the brief for gaps",
+};
 const PROBLEMS = {
   model_transient: "the model was unavailable",
   model_permanent: "the model refused the request",

@@ -1,7 +1,8 @@
 // Draws one run, live or recorded. A picture of a run depends only on the run and a moment
 // in time, so a replay is the same drawing with the clock wound back.
 
-import { NAMES, at, events, headline, savedAt, seconds, stateOf } from "./run.js";
+import { onGuideFinished, welcome } from "./guide.js";
+import { JOBS, NAMES, at, events, headline, savedAt, seconds, stateOf } from "./run.js";
 
 const NEEDS = {
   requirements: ["plan"],
@@ -11,11 +12,12 @@ const NEEDS = {
   revise: ["review"],
   final_review: ["revise"],
 };
-const ROW = 72;
+const ROW = 76;
 const POLL_MS = 600;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 const $ = (id) => document.getElementById(id);
+const spanOf = (time) => Math.max(12, time) * 1.04; // Seconds the chart is wide.
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 function make(tag, props = {}, ...children) {
@@ -46,7 +48,8 @@ function drawRows(run, moment, onKill) {
         kill.setAttribute("aria-label", `Kill the ${NAMES[id].toLowerCase()}’s worker`);
         const row = make("div", { className: "row" }, make("b", { textContent: NAMES[id] }));
         row.dataset.stage = id;
-        row.append(make("span", { className: "state" }), kill);
+        if (JOBS[id]) row.append(make("span", { className: "job-line", textContent: JOBS[id] }));
+        row.append(kill, make("span", { className: "state" }));
         return row;
       }),
     );
@@ -55,21 +58,22 @@ function drawRows(run, moment, onKill) {
     const row = document.querySelector(`[data-stage="${stage.id}"]`);
     const canKill = Boolean(onKill) && !run.kill && savedAt(stage) === null && moment.finished === null;
     const ordered = run.kill?.stage === stage.id && !run.kill.landed_at && moment.finished === null;
-    row.querySelector(".state").textContent = ordered ? "Will be killed" : stateOf(stage);
-    row.querySelector(".state").hidden = canKill;
+    const state = ordered ? "Will be killed" : stateOf(stage);
+    row.querySelector(".state").textContent = state;
+    row.dataset.mood = ordered || state === "Worker is dead" ? "bad" : stage.attempts.length && savedAt(stage) === null ? "busy" : "";
     row.querySelector(".kill").hidden = !canKill;
     row.querySelector(".kill").onclick = canKill ? () => onKill(stage.id) : null;
   }
 }
 
-function drawRopes(moment) {
+function drawRopes(moment, whole = 0) {
   const svg = $("ropes");
   const width = svg.clientWidth;
   const height = moment.stages.length * ROW;
   svg.setAttribute("viewBox", `0 0 ${width} ${height + 26}`);
   svg.style.height = `${height + 26}px`;
 
-  const span = Math.max(12, moment.finished ?? moment.now) * 1.04;
+  const span = spanOf(Math.max(whole, moment.finished ?? moment.now));
   const x = (t) => 8 + (t / span) * (width - 24);
   const bottom = Object.fromEntries(moment.stages.map((s, i) => [s.id, height - i * ROW - 8]));
   const top = (id) => bottom[id] - ROW + 16;
@@ -130,11 +134,12 @@ function drawRopes(moment) {
 
 let logged = "";
 
-function show(run, now, { status, onKill } = {}) {
+function show(run, now, { status, onKill, span } = {}) {
   const moment = at(run, now);
   drawRows(run, moment, onKill);
-  drawRopes(moment);
+  drawRopes(moment, span);
   if ($("status").textContent !== status) $("status").textContent = status;
+  document.querySelector(".wall").classList.toggle("live", Boolean(onKill));
   const list = events(run, moment);
   const text = JSON.stringify(list);
   if (text !== logged) {
@@ -145,6 +150,24 @@ function show(run, now, { status, onKill } = {}) {
       ),
     );
   }
+}
+
+/** Let someone drag back through a finished run. */
+function offerScrub(run, status) {
+  const end = (Date.parse(run.finished_at) - Date.parse(run.created_at)) / 1000;
+  const slider = $("scrub");
+  slider.max = Math.ceil(end * 10) / 10;
+  slider.value = slider.max;
+  slider.setAttribute("aria-valuetext", seconds(end));
+  // Puts the handle right under the moment it stands for. It is 16 pixels wide.
+  slider.style.width = `calc(16px + (100% - 24px) * ${end / spanOf(end)})`;
+  $("scrub-box").hidden = false;
+  slider.oninput = () => {
+    const now = Number(slider.value);
+    slider.setAttribute("aria-valuetext", seconds(now));
+    shown = () => show(run, now >= end ? Infinity : now, { status: now >= end ? status : "Looking back at this run.", span: end });
+    shown();
+  };
 }
 
 function showBrief(brief) {
@@ -190,6 +213,7 @@ async function play(speed) {
   const { run, brief } = recording;
   const end = (Date.parse(run.finished_at) - Date.parse(run.created_at)) / 1000;
   const began = performance.now();
+  $("scrub-box").hidden = true;
   showBrief(speed === 1 && !calm.matches ? null : brief);
   while (mine === turn) {
     const now = calm.matches ? end : Math.min(end, ((performance.now() - began) / 1000) * speed);
@@ -199,7 +223,9 @@ async function play(speed) {
     if (done) break;
     await new Promise(requestAnimationFrame);
   }
-  if (mine === turn) showBrief(brief);
+  if (mine !== turn) return;
+  showBrief(brief);
+  offerScrub(run, `Recorded on ${recordedOn()}. ${headline(run)}`);
 }
 
 async function ask(path, options) {
@@ -223,6 +249,7 @@ async function startLive() {
   }
   const skew = Date.now() - Date.parse(run.created_at);
   showBrief(null);
+  $("scrub-box").hidden = true;
   $("allowance").textContent = "Your run is live.";
   document.querySelector(".wall").scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
 
@@ -265,6 +292,7 @@ async function startLive() {
     if (mine !== turn) return;
     shown = () => show(run, Infinity, { status: status() });
     shown();
+    offerScrub(run, status());
   })();
 
   let misses = 0;
@@ -304,11 +332,22 @@ async function showAllowance() {
   $("allowance").textContent = words;
 }
 
+async function showJob() {
+  const { title, issue, files } = await ask("demo/issue");
+  $("job-title").textContent = title;
+  // Drop the heading, and join lines that were only wrapped for width.
+  $("job-text").textContent = issue.replace(/^#.*\n+/, "").trim().replace(/([^\n])\n(?![\n-])/g, "$1 ").replace(/^- /gm, "• ");
+  $("job-files").textContent = files.map((f) => f.path).join(", ");
+  $("job").hidden = false;
+}
+
 $("start").onclick = startLive;
+onGuideFinished(startLive);
 $("replay").onclick = () => play(1);
 addEventListener("resize", () => shown());
 
 showAllowance();
+showJob().catch(() => {}); // The page works without it.
 recording = await ask("recording.json").catch(() => null);
 if (recording && !turn) {
   $("replay").hidden = false;
@@ -317,3 +356,4 @@ if (recording && !turn) {
   $("status").textContent = "Start a live run to see it climb.";
   showBrief(null);
 }
+welcome();

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { NAMES, at, events, headline, stateOf } from "../../src/surefoot/site/run.js";
+import { JOBS, NAMES, at, events, headline, stateOf } from "../../src/surefoot/site/run.js";
 
 const recording = JSON.parse(readFileSync(new URL("../../src/surefoot/site/recording.json", import.meta.url)));
 const { run } = recording;
@@ -75,4 +75,21 @@ test("every ending has its own words", () => {
   assert.match(ended({ status: "timed_out" }), /time limit/);
   assert.match(ended({ status: "canceled", error: null }), /cancelled/);
   assert.ok(run.stages.every((s) => NAMES[s.id]));
+});
+
+test("every agent in a normal run has a line saying what it does", () => {
+  assert.deepEqual(Object.keys(JOBS), at(run, end).stages.map((s) => s.id));
+});
+
+test("the scripts and the guide only point at things the page has", () => {
+  const site = (name) => readFileSync(new URL(`../../src/surefoot/site/${name}`, import.meta.url), "utf8");
+  const html = site("index.html");
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, ids.length, "an id is used twice");
+  const used = [
+    ...[...(site("app.js") + site("guide.js")).matchAll(/\$\("([^"]+)"\)/g)].map((m) => m[1]),
+    ...[...html.matchAll(/data-target="#([^"]+)"/g)].map((m) => m[1]),
+  ];
+  assert.ok(used.length > 20);
+  assert.deepEqual(used.filter((id) => !ids.includes(id)), []);
 });
