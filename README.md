@@ -89,8 +89,9 @@ Visitors start a run on a sample issue, watch it, and kill the worker behind any
 worker's process really exits, after its work is done and before the result is recorded. One
 atomic write decides whether the kill or the result wins.
 
-"How it works" opens a short guide for anyone new to it. After a run, a slider
-goes back through it moment by moment.
+"How it works" opens a short guide for anyone new to it. A finished run can be replayed or
+scrubbed through moment by moment, and has its own link to share. Runs are kept, so the link
+keeps working when live runs are off.
 
 Each visitor gets 5 runs a day and everyone shares 40, with at most 2 new runs a minute. The page then offers a recorded run.
 Visitors cannot send their own text. The owner can switch live runs off at any time:

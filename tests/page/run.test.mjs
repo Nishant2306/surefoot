@@ -109,3 +109,12 @@ test("a replay covers the whole run and leaves time to read every sentence", () 
   assert.ok(beats.every((beat) => beat.wall >= 2 && beat.to > beat.from));
   assert.ok(beats.reduce((total, beat) => total + beat.wall, 0) < 30);
 });
+
+test("a sentence never needs more room than the page keeps for it", () => {
+  // The page keeps one line of about 72 letters. A longer one would push the chart down.
+  for (const stage of run.stages.filter((s) => s.attempts.length)) {
+    const kill = { stage: stage.id, attempt: 1, landed_at: stage.attempts[0].ended_at };
+    for (const { words: sentence } of pace({ ...run, kill })) assert.ok(sentence.length <= 72, sentence);
+  }
+  assert.ok(headline(run).length <= 72);
+});

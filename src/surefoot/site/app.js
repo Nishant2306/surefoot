@@ -42,7 +42,7 @@ function drawRows(run, moment, onKill) {
     rowKey = key;
     $("rows").replaceChildren(
       ...moment.stages.toReversed().map(({ id }) => {
-        const kill = make("button", { className: "kill", type: "button", textContent: "Kill worker" });
+        const kill = make("button", { className: "kill", type: "button", textContent: "Kill" });
         kill.setAttribute("aria-label", `Kill the ${NAMES[id].toLowerCase()}’s worker`);
         const row = make("div", { className: "row" }, make("b", { textContent: NAMES[id] }));
         row.dataset.stage = id;
@@ -157,9 +157,9 @@ function show(run, now, { status, onKill, span } = {}) {
   }
 }
 
-function showBrief(brief) {
+function showBrief(brief, otherwise = "It appears here when the run finishes.") {
   if (!brief) {
-    $("brief").replaceChildren(make("p", { className: "note", textContent: "It appears here when the run finishes." }));
+    $("brief").replaceChildren(make("p", { className: "note", textContent: otherwise }));
     return;
   }
   const claims = (title, items) => [
@@ -177,11 +177,14 @@ function showBrief(brief) {
     ...(brief.draft ? [make("p", { className: "draft", textContent: "Draft. The review found problems that one revision did not fix." })] : []),
     make("p", {}, make("strong", { textContent: `${brief.title}. ` }), brief.summary),
     ...claims("What it must do", brief.requirements),
-    ...claims("What it touches", brief.affected_components),
-    ...claims("What to test", brief.test_plan),
-    ...(brief.open_questions.length
-      ? [make("h3", { textContent: "Questions for the team" }), make("ul", {}, ...brief.open_questions.map((q) => make("li", { textContent: q })))]
-      : []),
+    make("details", {},
+      make("summary", { textContent: "Read the rest of the brief" }),
+      ...claims("What it touches", brief.affected_components),
+      ...claims("What to test", brief.test_plan),
+      ...(brief.open_questions.length
+        ? [make("h3", { textContent: "Questions for the team" }), make("ul", {}, ...brief.open_questions.map((q) => make("li", { textContent: q })))]
+        : []),
+    ),
   );
 }
 
@@ -191,64 +194,72 @@ let shown = () => {};
 let turn = 0; // Goes up whenever something new takes over the chart, so the old loop stops.
 
 /** Show a finished run with a player under it. */
-function present(run, source, autoplay) {
+function present(run, source, { autoplay = false, share = false } = {}) {
   const mine = ++turn;
   const beats = pace(run);
   const end = beats.at(-1).to;
   const [slider, button] = [$("scrub"), $("play")];
   let playing = false;
+  let time = end; // Kept here, because the slider rounds what it is given.
 
-  const draw = (time) => {
+  const draw = () => {
     const now = time >= end ? Infinity : time;
     shown = () => show(run, now, { status: narrate(run, at(run, now)), span: end });
     shown();
+    slider.value = time;
     slider.setAttribute("aria-valuetext", seconds(time));
-    button.textContent = playing ? "Pause" : time >= end ? "Replay" : "Play";
+    // Changed only when it differs: a click is lost if the text is replaced under the pointer.
+    const label = playing ? "Pause" : time >= end ? "Replay" : "Play";
+    if (button.textContent !== label) button.textContent = label;
   };
   const play = async () => {
-    let time = Number(slider.value) >= end ? 0 : Number(slider.value);
+    if (time >= end) time = 0;
     let before = performance.now();
     playing = true;
-    while (playing && mine === turn && time < end) {
+    draw();
+    while (playing) {
       const now = await new Promise(requestAnimationFrame);
-      const { from, to, wall } = beats.findLast((beat) => beat.from <= time) ?? beats[0];
-      time = Math.min(end, time + Math.min(0.1, Math.max(0, now - before) / 1000) * ((to - from) / wall));
-      before = now;
       if (!playing || mine !== turn) return;
-      if (time >= end) playing = false;
-      slider.value = time;
-      draw(time);
+      const { from, to, wall } = beats.findLast((beat) => beat.from <= time) ?? beats[0];
+      time = Math.min(end, time + Math.min(0.5, Math.max(0, now - before) / 1000) * ((to - from) / wall));
+      before = now;
+      playing = time < end;
+      draw();
     }
+  };
+  const stop = () => {
+    playing = false;
+    draw();
   };
 
   $("source").textContent = source;
-  slider.max = Math.ceil(end * 10) / 10;
-  slider.value = slider.max;
+  $("share").hidden = !share;
+  $("share").textContent = "Copy link to this run";
+  slider.max = end;
   // Puts the handle right under the moment it stands for. It is 16 pixels wide.
   slider.style.width = `calc(16px + (100% - 24px) * ${end / spanOf(end)})`;
   slider.oninput = () => {
-    playing = false;
-    draw(Number(slider.value));
+    time = Number(slider.value);
+    stop();
   };
-  button.onclick = () => {
-    if (!playing) return play();
-    playing = false;
-    draw(Number(slider.value));
-  };
+  button.onclick = () => (playing ? stop() : play());
   slider.hidden = button.hidden = false;
-  draw(end);
-  if (!autoplay) return;
+  draw();
+  if (!autoplay || calm.matches) return;
   // Wait until the chart can be seen, so nobody scrolls down to a story that is over.
   const seen = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     seen.disconnect();
-    if (mine === turn && !playing && Number(slider.value) >= end) play();
+    if (mine === turn && !playing && time >= end) play();
   }, { threshold: 0.35 });
   seen.observe(document.querySelector(".route"));
 }
 
+let behind = 0; // How far this computer's clock is ahead of the server's, in milliseconds.
+
 async function ask(path, options) {
   const reply = await fetch(path, options);
+  behind = Date.now() - Date.parse(reply.headers.get("date")) || 0;
   const body = await reply.json().catch(() => ({}));
   if (!reply.ok) throw Object.assign(new Error(body.detail ?? "The server did not answer properly."), { status: reply.status });
   return body;
@@ -257,7 +268,6 @@ async function ask(path, options) {
 async function startLive() {
   $("start").disabled = true;
   $("allowance").textContent = "Starting.";
-  const mine = ++turn;
   let run;
   try {
     run = await ask("demo/runs", { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() } });
@@ -266,12 +276,20 @@ async function startLive() {
     $("allowance").textContent = problem.status ? problem.message : "The server could not be reached. Try again.";
     return;
   }
-  const skew = Date.now() - Date.parse(run.created_at);
-  showBrief(null);
-  $("scrub").hidden = $("play").hidden = true;
-  $("source").textContent = "Live";
+  // The address now leads to this run, so it survives a reload and can be shared.
+  history.replaceState(null, "", `?run=${run.id}`);
   $("allowance").textContent = "";
   $("run").scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+  await follow(run, Date.now() - Date.parse(run.created_at));
+}
+
+/** Show a run while it happens. `skew` is how far this clock is ahead of the server's. */
+async function follow(run, skew) {
+  const mine = ++turn;
+  $("start").disabled = true;
+  showBrief(null);
+  $("scrub").hidden = $("play").hidden = $("share").hidden = true;
+  $("source").textContent = "Live";
 
   const kill = async (stage) => {
     // Shown at once, then confirmed or corrected by the server's answer.
@@ -292,7 +310,7 @@ async function startLive() {
 
   const status = (now) => {
     if (run.finished_at || run.kill?.landed_at) return narrate(run, at(run, now));
-    if (run.kill) return `The ${NAMES[run.kill.stage].toLowerCase()}’s worker will crash just before it saves its answer.`;
+    if (run.kill) return `The ${NAMES[run.kill.stage].toLowerCase()}’s worker will crash before saving its answer.`;
     return note;
   };
 
@@ -305,7 +323,7 @@ async function startLive() {
       shown();
       await (calm.matches ? wait(POLL_MS) : new Promise(requestAnimationFrame));
     }
-    if (mine === turn) present(run, "Your run", false);
+    if (mine === turn) present(run, "Your run", { share: true });
   })();
 
   let misses = 0;
@@ -323,7 +341,9 @@ async function startLive() {
       }
     }
   }
-  if (run.has_brief) showBrief(await ask(`demo/runs/${run.id}/brief`).catch(() => null));
+  if (run.finished_at) {
+    showBrief(run.has_brief ? await ask(`demo/runs/${run.id}/brief`).catch(() => null) : null, "This run ended without a brief.");
+  }
   await showAllowance();
 }
 
@@ -358,23 +378,59 @@ async function showJob() {
 }
 
 $("start").onclick = startLive;
+$("share").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    $("share").textContent = "Link copied";
+  } catch {
+    $("share").textContent = "Copy the address of this page";
+  }
+};
 $("guide-open").onclick = () => {
   $("guide").showModal();
   $("guide-title").focus();
-  $("guide").scrollTop = 0;
 };
 $("guide-close").onclick = () => $("guide").close();
 $("guide").onclick = (event) => event.target === $("guide") && $("guide").close(); // Beside the sheet.
 addEventListener("resize", () => shown());
 
-showAllowance();
-showJob().catch(() => $("job").replaceChildren(make("p", { className: "note", textContent: "The request could not be loaded." })));
-const recording = await ask("recording.json").catch(() => null);
-if (recording && !turn) {
-  const day = new Date(recording.recorded_at).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
-  showBrief(recording.brief);
-  present(recording.run, `Recorded ${day}`, !calm.matches);
-} else if (!recording) {
-  $("status").textContent = "Start a live run to see it climb.";
-  showBrief(null);
+const dayOf = (time) => new Date(time).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
+
+/** Show the run the address asks for. False if there is none. */
+async function openShared() {
+  const id = new URLSearchParams(location.search).get("run");
+  if (!id) return false;
+  const mine = turn;
+  try {
+    const run = await ask(`demo/runs/${encodeURIComponent(id)}`);
+    if (mine !== turn) return true; // A new run was started in the meantime.
+    if (!run.finished_at) {
+      follow(run, behind);
+      return true;
+    }
+    present(run, `Run from ${dayOf(run.created_at)}`, { autoplay: true, share: true });
+    const brief = run.has_brief ? await ask(`demo/runs/${run.id}/brief`).catch(() => null) : null;
+    if (turn === mine + 1) showBrief(brief, "This run ended without a brief.");
+    return true;
+  } catch {
+    history.replaceState(null, "", location.pathname);
+    $("allowance").textContent = "That run could not be found, so here is a recorded one.";
+    return false;
+  }
 }
+
+async function openRecording() {
+  const recording = await ask("recording.json").catch(() => null);
+  if (turn) return;
+  if (recording) {
+    showBrief(recording.brief);
+    present(recording.run, `Recorded ${dayOf(recording.recorded_at)}`, { autoplay: true });
+  } else {
+    $("status").textContent = "Start a live run to see it climb.";
+    showBrief(null);
+  }
+}
+
+showJob().catch(() => $("job").replaceChildren(make("p", { className: "note", textContent: "The request could not be loaded." })));
+await showAllowance();
+if (!(await openShared())) await openRecording();

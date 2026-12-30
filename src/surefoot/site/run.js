@@ -110,8 +110,8 @@ export function headline(run) {
 
 const DOING = {
   plan: "The planner splits up the work.",
-  requirements: "Two analysts work at the same time, one on the request and one on the code.",
-  repository: "Two analysts work at the same time, one on the request and one on the code.",
+  requirements: "Two analysts work side by side: one on the request, one on the code.",
+  repository: "Two analysts work side by side: one on the request, one on the code.",
   draft: "The writer merges both answers into one brief.",
   review: "The reviewer looks for gaps in the brief.",
   revise: "The writer fixes what the reviewer found.",

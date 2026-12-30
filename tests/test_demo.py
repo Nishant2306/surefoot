@@ -177,6 +177,23 @@ async def test_the_brief_shows_the_exact_lines_it_cites(make: MakeHarness) -> No
         assert issue["title"] == brief["title"]
 
 
+async def test_a_shared_link_works_for_others_and_when_live_runs_are_off(make: MakeHarness) -> None:
+    harness = make()
+    demo = make_demo(harness, runs_per_visitor=1)
+    async with page(harness, demo) as client:
+        run_id = (await start(client, "mine", "1.1.1.1")).json()["id"]
+        await harness.runner.finish(run_id)
+        await demo.store.set_open(False)
+        other = {"X-Forwarded-For": "2.2.2.2"}
+        run = await client.get(f"/demo/runs/{run_id}", headers=other)
+        brief = await client.get(f"/demo/runs/{run_id}/brief", headers=other)
+        opened = await client.get(f"/?run={run_id}", headers=other)
+    assert run.json()["status"] == RunStatus.SUCCEEDED
+    assert brief.json()["requirements"]
+    assert opened.status_code == 200
+    assert "1.1.1.1" not in run.text
+
+
 async def test_the_page_is_served_with_a_strict_policy(make: MakeHarness) -> None:
     harness = make()
     async with page(harness, make_demo(harness)) as client:

@@ -4,8 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eaf1f3">
-  <title>Surefoot: kill a worker, the run keeps going</title>
-  <meta name="description" content="A live multi-agent run on Google Cloud. Kill a worker while it works and watch another take over.">
+  <title>Surefoot: AI agents that survive crashes</title>
+  <meta name="description" content="Surefoot runs teams of AI agents in the cloud and keeps going when a server crashes. Start a run and crash one yourself.">
+  <meta property="og:title" content="Surefoot: AI agents that survive crashes">
+  <meta property="og:description" content="Watch a team of AI agents lose a worker in the cloud and still finish the job.">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,90 +19,118 @@
   <div class="hero">
     <header class="top">
       <span class="name">Surefoot</span>
-      <a href="https://github.com/Nishant2306/surefoot">Source code</a>
+      <a href="https://github.com/Nishant2306/surefoot" target="_blank" rel="noopener">Source code</a>
     </header>
-    <div class="intro">
-      <h1><span>Kill a worker.</span> <span>The run keeps going.</span></h1>
-      <p class="lead">Five AI agents are writing a brief together on Google Cloud. Kill the worker behind any of
-        them, and another one finishes the job.</p>
-      <div class="actions">
-        <button id="start" class="go" type="button">Start a live run</button>
-        <button id="guide-open" class="info" type="button">
-          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8.25"/><path d="M10 9.2v5M10 5.9v.1"/></svg>
-          How it works
-        </button>
+
+    <div class="stage">
+      <div class="intro">
+        <h1>AI agents that finish the job, even when a server crashes</h1>
+        <p class="lead">Surefoot runs teams of AI agents in the cloud. It saves each agent’s work as soon as it is
+          done, so a crash costs one step and not the whole job.</p>
+        <p class="lead">Try it: start a run, then crash one of its workers.</p>
+        <div class="actions">
+          <button id="start" class="go" type="button">Start a live run</button>
+          <button id="guide-open" class="info" type="button">
+            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8.25"/><path d="M10 9.2v5M10 5.9v.1"/></svg>
+            How it works
+          </button>
+        </div>
+        <p id="allowance" class="note"></p>
       </div>
-      <p id="allowance" class="note"></p>
+
+      <section id="run" class="run" aria-labelledby="status">
+        <div class="run-top">
+          <p id="status" role="status">Loading the recorded run.</p>
+        </div>
+        <div class="route">
+          <div id="rows"></div>
+          <svg id="ropes" role="img" aria-label="Chart of the run over time. Open “Every step” below for the same in words."></svg>
+          <div class="play-box"><button id="play" class="play" type="button" hidden></button></div>
+          <div><input id="scrub" type="range" min="0" step="any" aria-label="Moment in the run" hidden></div>
+        </div>
+        <div class="run-end">
+          <details class="every">
+            <summary>Every step, with times</summary>
+            <ol id="log" class="log"></ol>
+          </details>
+          <p id="source" class="note"></p>
+          <button id="share" class="play" type="button" hidden>Copy link to this run</button>
+        </div>
+      </section>
     </div>
   </div>
 
   <main>
-    <section id="run" class="run" aria-labelledby="status">
-      <div class="run-top">
-        <p id="status" role="status">Loading the recorded run.</p>
-        <p id="source" class="note"></p>
+    <section aria-labelledby="why">
+      <h2 id="why">The problem it solves</h2>
+      <p class="say">A team of AI agents makes many slow, paid calls, spread over several servers. Sooner or later one
+        of them fails. Most setups then start over, get stuck, or do the same work twice.</p>
+      <table>
+        <thead><tr><th scope="col">What goes wrong</th><th scope="col">Without protection</th><th scope="col">With Surefoot</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">A server crashes halfway</th><td>The whole job starts again, and you pay for every step twice.</td><td>Only the lost step runs again.</td></tr>
+          <tr><th scope="row">The same task arrives twice</th><td>Two agents do the same work, and their results can clash.</td><td>One worker claims it. The other one stops.</td></tr>
+          <tr><th scope="row">A “dead” worker comes back</th><td>Its old answer can overwrite the newer one.</td><td>Its answer is refused.</td></tr>
+          <tr><th scope="row">The AI provider is overloaded</th><td>The job fails.</td><td>It waits and tries again, within a fixed limit of calls.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="how">
+      <h2 id="how">How it recovers from a crash</h2>
+      <ol class="steps">
+        <li><b>Claim</b> A worker takes a step by claiming it for 6 seconds, and keeps renewing the claim while it works.</li>
+        <li><b>Notice</b> A crashed worker stops renewing. A check that was scheduled in advance finds the expired claim.</li>
+        <li><b>Hand over</b> The step goes to a new worker. Steps that were already saved are left alone.</li>
+        <li><b>Save once</b> A result counts only with a valid claim, so every step is saved exactly once.</li>
+      </ol>
+    </section>
+
+    <section class="facts" aria-label="Facts about the project">
+      <div>
+        <h3>Tested so far</h3>
+        <p>In 4 test runs on Google Cloud a worker was killed. All 4 runs finished, in 18 to 27 seconds. More than
+          200 automated tests pass, including crashes at every step.</p>
       </div>
-      <div class="route">
-        <div id="rows"></div>
-        <svg id="ropes" role="img" aria-label="Chart of the run over time. Open “Every step” below for the same in words."></svg>
-        <div class="play-box"><button id="play" class="play" type="button" hidden></button></div>
-        <div><input id="scrub" type="range" min="0" step="0.1" aria-label="Moment in the run" hidden></div>
+      <div>
+        <h3>Not measured yet</h3>
+        <p>How good the briefs are, and whether five agents beat one. A test on about 25 requests comes next.</p>
+      </div>
+      <div>
+        <h3>Built with</h3>
+        <p>Python, FastAPI, Cloud Run, Cloud Tasks, Firestore, Terraform and Gemini. The recovery logic is written from
+          scratch, without an agent framework.</p>
       </div>
     </section>
 
-    <details class="every">
-      <summary>Every step, with times</summary>
-      <ol id="log" class="log"></ol>
-    </details>
-
-    <div class="columns">
-      <section aria-labelledby="job-title">
-        <h2 id="job-title">What they were asked</h2>
+    <section class="columns" aria-label="The work in this run">
+      <div>
+        <h2>What these agents were asked</h2>
         <div id="job"></div>
-      </section>
-      <section aria-labelledby="brief-title">
-        <h2 id="brief-title">The brief they wrote</h2>
+      </div>
+      <div>
+        <h2>The brief they wrote</h2>
         <div id="brief" class="brief"></div>
-      </section>
-    </div>
+      </div>
+    </section>
   </main>
 
   <footer>
     <p>The request and its code are invented for this demo. Live runs use Gemini and are limited each day.
       Visitors are counted with a scrambled form of their address that is deleted within days.</p>
-    <p>Built by <a href="https://nishcodes.com">Nishant Chaudhary</a></p>
+    <p>Built by <a href="https://nishcodes.com" target="_blank" rel="noopener">Nishant Chaudhary</a></p>
   </footer>
 
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="sheet">
       <h2 id="guide-title" tabindex="-1">How it works</h2>
-      <p>Programs in the cloud can crash at any moment. Surefoot makes sure a team of AI agents still finishes its
-        work. Here you cause the crash yourself.</p>
       <ol>
-        <li><b>Start a live run.</b> Five agents begin turning a feature request into a brief.</li>
-        <li><b>Kill a worker.</b> A worker is the program running one agent. It really crashes, and its answer is lost.</li>
-        <li><b>Watch it recover.</b> After a few seconds the silence is noticed, and a new worker redoes only that part.</li>
+        <li><b>Start a live run.</b> Five AI agents turn a feature request into a brief for engineers.</li>
+        <li><b>Kill a worker.</b> A worker is the program running one agent. It really crashes, just before it saves its
+          answer.</li>
+        <li><b>Watch it recover.</b> In about 6 seconds the loss is noticed, and a new worker redoes that part.</li>
       </ol>
-
-      <h3>The agents</h3>
-      <dl>
-        <dt>Planner</dt><dd>Decides what each analyst should look for.</dd>
-        <dt>Requirements analyst</dt><dd>Lists what users need.</dd>
-        <dt>Code analyst</dt><dd>Finds the code it affects.</dd>
-        <dt>Writer</dt><dd>Merges both answers into one brief.</dd>
-        <dt>Reviewer</dt><dd>Looks for gaps, and can send it back once.</dd>
-      </dl>
-
-      <h3>The chart</h3>
-      <p>A run climbs from the bottom, and time goes from left to right. Each circle is a saved result. A crash can
-        only lose work done since the last circle.</p>
-
-      <details>
-        <summary>Is the crash real?</summary>
-        <p>Yes. The worker’s process ends after finishing its answer and before saving it. It leaves its time of death for
-        the chart, but recovery never reads it. Each result is saved in one single write, so a crash falls before it or
-        after it, never halfway.</p>
-      </details>
+      <p>On the chart, a circle is saved work and red is a crash.</p>
       <button id="guide-close" class="go" type="button">Got it</button>
     </div>
   </dialog>
