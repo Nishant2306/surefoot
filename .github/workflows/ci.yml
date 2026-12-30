@@ -67,6 +67,7 @@ jobs:
           docker run -d --name api --read-only -p 127.0.0.1:8080:8080 \
             -e FIRESTORE_EMULATOR_HOST=127.0.0.1:1 -e GOOGLE_CLOUD_PROJECT=p -e SUREFOOT_MODEL=fake \
             -e SUREFOOT_QUEUE=q -e SUREFOOT_WORKER_URL=http://w -e SUREFOOT_TASK_ACCOUNT=t \
+            -e SUREFOOT_API_TOKENS="ci:$(printf x | sha256sum | cut -d" " -f1)" \
             -e SUREFOOT_TASKS_ENDPOINT=http://127.0.0.1:1 surefoot
           timeout 30 bash -c 'until curl -sf http://127.0.0.1:8080/health; do sleep 1; done' || (docker logs api; exit 1)
           test "$(docker exec api id -un)" = surefoot
