@@ -16,3 +16,4 @@ build/
 *.tfstate*
 .terraform/
 .claude/settings.local.json
+*.tfvars

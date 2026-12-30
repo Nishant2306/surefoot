@@ -46,3 +46,27 @@ jobs:
             gcloud emulators firestore start --host-port=0.0.0.0:8787
           timeout 60 bash -c 'until curl -s http://127.0.0.1:8787 > /dev/null; do sleep 1; done'
       - run: pytest -m emulator -s
+
+  deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.3"
+      - run: terraform fmt -check -recursive
+        working-directory: deploy
+      - run: terraform init -input=false -lockfile=readonly
+        working-directory: deploy
+      - run: terraform validate && terraform test
+        working-directory: deploy
+      - run: docker build -t surefoot .
+      - name: The image starts without root or a writable disk
+        run: |
+          docker run -d --name api --read-only -p 127.0.0.1:8080:8080 \
+            -e FIRESTORE_EMULATOR_HOST=127.0.0.1:1 -e GOOGLE_CLOUD_PROJECT=p -e SUREFOOT_MODEL=fake \
+            -e SUREFOOT_QUEUE=q -e SUREFOOT_WORKER_URL=http://w -e SUREFOOT_TASK_ACCOUNT=t \
+            -e SUREFOOT_TASKS_ENDPOINT=http://127.0.0.1:1 surefoot
+          timeout 30 bash -c 'until curl -sf http://127.0.0.1:8080/health; do sleep 1; done' || (docker logs api; exit 1)
+          test "$(docker exec api id -un)" = surefoot

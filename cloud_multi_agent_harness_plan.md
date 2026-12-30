@@ -34,8 +34,8 @@
 
 1. Crash-tolerant engine, sample workflow and tests, all local. *Done.*
 2. Ollama and Gemini adapters, plus the single-agent baseline. *Done.*
-3. HTTP API, and Firestore, Cloud Tasks and Cloud Storage adapters tested against the same rules as the in-memory ones. Add lease renewal, so a lost worker is noticed in seconds. *Done.*
-4. Deployment to Google Cloud with Terraform.
+3. HTTP API, and Firestore and Cloud Tasks adapters tested against the same rules as the in-memory ones. Add lease renewal, so a lost worker is noticed in seconds. *Done.*
+4. Deployment to Google Cloud with Terraform. *Files written and tested without an account; first deployment pending.*
 5. Public demo page with the kill-a-worker button.
 6. Evaluation on about 25 issues, results write-up and demo recording.
 
@@ -57,7 +57,7 @@ This workload gives you two things to demonstrate independently. The **workflow*
 | Cloud compute | Google Cloud Run, request-based billing, zero minimum instances, one region | Managed HTTPS and separate API/worker scaling for sporadic demo traffic. [Cloud Run billing](https://docs.cloud.google.com/run/docs/configuring/billing-settings) |
 | Dispatch | Cloud Tasks calling an IAM-protected Cloud Run worker | Authenticated HTTP dispatch with configurable delivery retries and concurrency. Use a Cloud Scheduler recovery invocation to sweep stranded work. [Cloud Tasks and Cloud Run](https://docs.cloud.google.com/run/docs/triggering/using-tasks) · [Cloud Scheduler and Cloud Run](https://docs.cloud.google.com/run/docs/triggering/using-scheduler) |
 | Durable state | Firestore in Native mode | Store runs, stages, attempts, dispatch intents, and artifact pointers. Transactions cover state changes that must succeed together. [Firestore transactions](https://docs.cloud.google.com/firestore/native/docs/manage-data/transactions) |
-| Inputs and results | Private Cloud Storage bucket | Versioned fixture snapshots and immutable, attempt-specific output objects. Keep task messages and state records small by passing IDs. [Cloud Storage preconditions](https://docs.cloud.google.com/storage/docs/request-preconditions) |
+| Inputs and results | Snapshots inside the image, briefs in Firestore | Briefs are small, write-once and specific to one attempt. Keep task messages small by passing IDs. |
 | Models and tools | One structured-output model behind a small Python interface, plus a fake provider | Run the same workflow in local tests and the cloud. Expose fixture reads through application code with per-role source scope. [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) |
 | Secrets and telemetry | Secret Manager, Cloud Logging, trace correlation | Give the worker access to the model key. Log run and stage metadata by default. Add OpenTelemetry spans after the first cloud run works. [Cloud Run secrets](https://docs.cloud.google.com/run/docs/configuring/services/secrets) · [OpenTelemetry GenAI conventions](https://github.com/open-telemetry/semantic-conventions-genai) |
 
@@ -72,7 +72,7 @@ flowchart TB
     Recovery["Cloud Scheduler"] -->|"Authenticated recovery scan"| Worker
     Worker -->|"Claim, checkpoint, record next intents"| State
     Worker -->|"Dispatch ready stages"| Queue
-    Worker -->|"Read snapshot and write outputs"| Objects["Private Cloud Storage"]
+    Worker -->|"Read snapshot and write outputs"| Objects["Firestore: write-once briefs"]
     API -->|"Read published brief"| Objects
     Worker -->|"Invoke model"| Model["Model provider"]
 ```
@@ -125,7 +125,7 @@ Set initial limits of two parallel branches per run, two simultaneous runs for t
 | Phase | Work | Exit check |
 | --- | --- | --- |
 | Week 1 · Freeze the demo and build locally | Create the synthetic repository snapshot and 5 seed issues. Define a brief template, expected facts, and source IDs. Build a simple single-agent baseline and the fixed multi-agent graph. Start with a fake model, then run one real issue through both paths. | Both paths produce a Markdown brief. The multi-agent run shows two independent specialists and a citation that resolves to an exact source span. |
-| Week 2 · Deploy a vertical slice | Containerize the shared code. Provision one GCP project and region, Firestore, Cloud Storage, Cloud Tasks, and separate Cloud Run API/worker identities. Add submit, status, and artifact retrieval. | A CLI submits a run and disconnects. The cloud worker finishes it and the CLI later fetches the brief and timeline. |
+| Week 2 · Deploy a vertical slice | Containerize the shared code. Provision one GCP project and region, Firestore, Cloud Tasks, and separate Cloud Run API/worker identities. Add submit, status, and artifact retrieval. | A CLI submits a run and disconnects. The cloud worker finishes it and the CLI later fetches the brief and timeline. |
 | Week 3 · Make recovery demonstrable | Build transactional dispatch intents, attempt leases, expiration recovery, cancellation, deadlines, and admission limits. Add structured logs and pin versions for each run. | Force a specialist to terminate after the other specialist finishes. Only unfinished work is recovered and one final artifact is published. Duplicate delivery, cancellation, and stale attempt tests pass. |
 | Week 4 · Evaluate and ship | Grow the fixture set to around 25 cases. Run the baseline comparison, capture timing and usage, document setup and teardown, and record the demo. | A reviewer can run the fixture, inspect the failure-recovery trace, and reproduce the comparison from the documented configuration. |
 | Weeks 5–6 · Buffer and extension | Fix issues found in evaluation. Add a minimal run timeline UI or a read-only GitHub source adapter if the core release is stable. For GitHub, use an allowlisted repository and a commit-pinned snapshot. | The same run contract works with the selected extension. A GitHub adapter uses scoped installation credentials when authentication is needed. [GitHub App installation tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app) |

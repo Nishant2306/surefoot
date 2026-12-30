@@ -77,6 +77,10 @@ This runs the API and a worker in one process and prints an access token. Open
 In the cloud, the API and the worker are separate services. The worker is private, and only
 the worker gets the model key.
 
+### On Google Cloud
+
+[`deploy/`](deploy/README.md) has the Terraform files and a step-by-step guide.
+
 ## How it stays upright
 
 | Problem | What Surefoot does |

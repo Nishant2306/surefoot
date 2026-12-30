@@ -1,0 +1,8 @@
+# Only what the image needs. In particular, never .env or the Terraform state.
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!requirements.lock
+!src/**
+**/__pycache__
